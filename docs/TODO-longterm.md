@@ -1,6 +1,6 @@
 # 长线 TODO（2026-11-28）
 
-> 长线 backlog；当前执行队列看 `docs/iteration-plan-20261124.md`，里程碑看
+> 长线 backlog；当前执行队列看 `docs/development-plan-20261128.md`，里程碑看
 > `docs/ROADMAP.md`，交付证据看 `docs/WORKER.md`。本文件只列"还没做/待决策"，
 > 完成项回填到 WORKER/ROADMAP，不在这里维护重复状态。
 
@@ -40,7 +40,8 @@
 
 | ID | 项 | 说明 |
 |---|---|---|
-| D1 | 撮合细化：成交量约束、涨跌停排队近似、集合竞价口径集中文档 | **设计+回归清单已完成**（`docs/matching-refinement.md`）；代码待 v0.12 发布后单独分支，默认关闭 |
+| D0 | **rqalpha 回测 parity（M1 架构缺口）** | P0；`engine backtest/optimize/research` 仍用自研 `Backtester`；见 `docs/development-plan-20261128.md` G1。未拍板前不进入撮合代码 |
+| D1 | 撮合细化：成交量约束、涨跌停排队近似、集合竞价口径集中文档 | **设计+回归清单已完成**（`docs/matching-refinement.md`）；v0.12 已发布，等 G1 决策后开代码分支 |
 | D2 | 基准扩展：中证500/行业指数、风格暴露 | 需母库指数源；先确认 code 契约 |
 | D3 | 参数研究流程固化：样本内 → 样本外 → 前向；禁止网格第一直接上生产 | ✅ 2026-11-28 `strategy research` + `docs/research-process.md`（前向仍 pending，不自动写生产） |
 | D4 | 策略注册表 → 方案层映射：内置策略如何被 scheme 选择/组合 | 与 A3 一起设计 |

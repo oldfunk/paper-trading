@@ -3,9 +3,12 @@
 > 你是本仓库的员工 AI（打下手 + 找问题）。主 AI（我）负责交易代码的最终把关、
 > 部署与发布。本文件通过 git 同步——**开工先 `git pull --ff-only`，完工推回去**。
 >
-> **当前执行队列**：`docs/iteration-plan-20261124.md`（I1 基准曲线 → I2 行业分布 →
-> I3 收尾 → I4 可靠性/治理 → I5+ 策略组合）；里程碑看 `docs/ROADMAP.md`，
+> **当前执行队列**：`docs/development-plan-20261128.md`（G0 观察 → G1 rqalpha 回测 parity
+> → G2 撮合 → G3 归因/数据 → G4 运维 → G5 v0.13）；历史队列
+> `docs/iteration-plan-20261124.md` 保留 I1–I8。里程碑看 `docs/ROADMAP.md`，
 > 母库长线看 `docs/TODO-p5-p7.md`。
+>
+> **T134+ 尚未开始**：G1 回测 parity 未完成前，不允许声称“M1 架构已闭环”。
 
 ## 协作协议
 
