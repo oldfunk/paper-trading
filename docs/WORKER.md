@@ -1980,6 +1980,13 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   生产 `release-gate --skip-tests`（PT_RUN_SCENES=0）：GO；daily-check
   10 绿 / 5 黄 / 0 红，ops 仅 qfq warn，面板三接口 200，钱类快照未变。
 
+- [x] **T133 v0.12.0 发布 + 母项目 vendor**（2026-11-28，用户加速）：
+  版本 `0.12.0`；tag `v0.12.0`（commit `0091b9b`）+ GitHub Release；
+  :8080 已部署 0.12.0；母项目 `subtree pull v0.12.0` → main `4616b55`，
+  vendor 测试 1107 passed / 13 skipped，基线 996→1107；:8081 重启后
+  `paper_trading.__version__=0.12.0`、三端口 200。post-release 观察
+  11-30（旧计划执行/新计划生成）与 12-01（新默认计划执行）。
+
 
 
 
