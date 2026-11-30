@@ -91,11 +91,18 @@ PYTHONPATH=/home/nec/paper-trading \
   `Backtester` 的“T 收盘信号 → T+1 开盘成交”不同口径。
 
 **结论（G1-1 部分完成）**：数据适配 + 多日回放可行；但撮合时点尚未对齐。
+直接原因（rqalpha 6.4.2 源码事实）：
+
+- `rqalpha/mod/rqalpha_mod_sys_simulation/mod.py:59-62`：
+  **`frequency == '1d'` 时 `next_bar` 会被强制改成 `current_bar`**，
+  即日线回测只能在当根收盘成交；
+- 自研 `Backtester` 是“T 收盘信号 → T+1 开盘成交”，两者不是同一语义。
+
 下一步 G1-2 必须先解决/记录：
-1. `run_type=p/b`、`matching_type=current_bar/next_bar` 在 rqalpha 6.4.2 的实际语义；
-2. 是否需要 `run_type=b` + bundle/analyser 才能得到 T+1 开盘；
-3. 若框架无法表达 T+1 开盘，是接受差异、改框架，还是保留自研回测——
-   必须进 G1-3 书面拍板，不能默认。
+1. 是否接受“日线回测改为当根收盘”的语义变化（大概率不可接受，会改变收益/回撤）；
+2. 或在 rqalpha 策略层用 `before_trading`/下一交易日下单模拟 T+1 开盘；
+3. 或改走 rqalpha 分钟回测（需要分钟数据覆盖）；
+4. 若都不行，G1-3 必须书面决定“保留自研回测”的立项偏差例外，不能默认。
 
 ## 6. 决策模板（G1-3）
 

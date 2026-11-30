@@ -2001,8 +2001,9 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
 - [ ] **T135 G1 rqalpha 回测探针（进行中）**（2026-11-30）：
   `tools/rqalpha_backtest_probe.py` 用 `PaperDataSource + RawDayBarStore` 跑
   多日回测成功（19 个事件日、000858 100 股 @75.55、佣金/过户费正确）；
-  但 `matching_type=next_bar` 仍表现当根收盘成交，未对齐自研 T+1 开盘。
-  **未接生产**；下一步 G1-2 查清 `run_type/matching_type` 语义并做逐笔对照。
+  **发现硬差异**：rqalpha 6.4.2 日线 `matching_type=next_bar` 在
+  `mod.py:59-62` 被强制改成 `current_bar`（当根收盘），而自研回测是
+  T 收盘→T+1 开盘。**未接生产**；下一步 G1-2 决定 T+1 模拟方案或书面保留自研。
 
 
 

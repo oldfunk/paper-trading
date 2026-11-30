@@ -60,8 +60,8 @@ G1 未拍板不写 G2 的撮合代码；G2 未观察不改默认成交行为。
 
 | ID | 状态 | 任务 | 交付/验收 |
 |---|---|---|---|
-| G1-1 | in_progress | 回测数据适配可行性 | 用同一份冻结 K 线/费用/规则，让 rqalpha 回测入口能读本地数据；不接生产；首轮探针已通多日数据/成交，撮合时点待对齐 |
-| G1-2 | pending | 新旧回测对照 | `docs/rqalpha-backtest-parity.md`：成交笔数/价格/费用/收益/回撤差异表 + 容差 |
+| G1-1 | done | 回测数据适配可行性 | `PaperDataSource + RawDayBarStore` 多日回放成功；000858 11-03..11-27 产生成交/费用；不接生产 |
+| G1-2 | in_progress | 新旧回测对照 | **发现硬差异**：rqalpha 6.4.2 日线 `next_bar` 被强制为 `current_bar`（当根收盘），自研是 T+1 开盘；需先解决/记录语义 |
 | G1-3 | pending | 拍板：替换 / 保留 | 二选一必须书面：替换计划，或“保留自研回测”的立项偏差记录 + 理由 |
 | G1-4 | pending | 若替换：接线与门禁 | `engine backtest/optimize/research` 走新引擎；旧路径保留开关；parity 测试进 CI |
 | G1-5 | pending | 若不替换：补偏差记录 | `docs/founding-mandate` 增补：L1 回测自研的显式例外，不再含糊 |
