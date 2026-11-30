@@ -70,6 +70,33 @@
 - 若替换：开关、默认值、回滚步骤、CI 门禁；
 - 若保留：`docs/founding-mandate.md` 增补显式例外（为什么 L1 回测继续自研）。
 
+## 5.1 2026-11-30 首轮探针（G1-1）
+
+工具：`tools/rqalpha_backtest_probe.py`（隔离脚本，不接生产）。
+
+```bash
+cd /home/nec/paper-trading
+PYTHONPATH=/home/nec/paper-trading \
+/home/nec/venvs/rq-engine/bin/python /tmp/rqalpha_backtest_probe.py \
+  --symbol 000858 --start 2026-11-03 --end 2026-11-27 \
+  --db data.db --bundle /home/nec/.rqalpha/bundle --json
+```
+
+结果（rqalpha 6.4.2 / PaperDataSource + RawDayBarStore）：
+
+- 多日事件正常：19 个交易日 BEFORE_TRADING/AUCTION/BAR/AFTER_TRADING/SETTLEMENT 各 19 次；
+- 策略首根下单产生了成交：000858.XSHE 100 股 @75.55，佣金 5.00，过户费 0.07555；
+- 75.55 是 2026-11-03 收盘价（本地日线 11-03 close=75.55，11-04 open=75.54）；
+- 即：`matching_type=next_bar` 在该路径下仍表现为**当根收盘成交**，与自研
+  `Backtester` 的“T 收盘信号 → T+1 开盘成交”不同口径。
+
+**结论（G1-1 部分完成）**：数据适配 + 多日回放可行；但撮合时点尚未对齐。
+下一步 G1-2 必须先解决/记录：
+1. `run_type=p/b`、`matching_type=current_bar/next_bar` 在 rqalpha 6.4.2 的实际语义；
+2. 是否需要 `run_type=b` + bundle/analyser 才能得到 T+1 开盘；
+3. 若框架无法表达 T+1 开盘，是接受差异、改框架，还是保留自研回测——
+   必须进 G1-3 书面拍板，不能默认。
+
 ## 6. 决策模板（G1-3）
 
 ```text
