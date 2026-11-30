@@ -1990,6 +1990,14 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   `paper_trading.__version__=0.12.0`、三端口 200。post-release 观察
   11-30（旧计划执行/新计划生成）与 12-01（新默认计划执行）。
 
+- [x] **T134 修复 issue #8：engine.enabled=false 健康假红**（2026-11-30）：
+  `heartbeat.probe/check` 增加 `engine_enabled`；`/api/health`、`ops check`、
+  `health check` 统一读取 `engine.enabled`（含 local 覆盖）。
+  `false` → engine `disabled`、不计 unhealthy；`true/None` → 仍 fail-closed。
+  回归：engine 关闭无心跳 healthy；engine 开启无心跳 stale；dashboard/ops 传参一致。
+  验收：`tests/test_heartbeat.py`、`tests/test_ops_t126.py`、
+  `tests/test_dashboard.py`；补丁发布 v0.12.1。
+
 
 
 

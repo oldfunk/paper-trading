@@ -31,8 +31,9 @@
 | `matching-refinement.md` | 撮合细化设计（成交量/涨跌停排队/竞价）与回归清单（未改代码） |
 | `research-process.md` | 参数研究流程（样本内→样本外→前向；不自动上生产） |
 | `rqalpha-backtest-parity.md` | G1 回测 parity 方案与容差/决策模板（M1 架构缺口） |
-| `release-v0.12.0.md` | v0.12.0 发布说明草案（未打 tag） |
-| `release-v0.12.0-checklist.md` | v0.12.0 发布检查单（等 12-01 收盘链） |
+| `release-v0.12.0.md` | v0.12.0 发布说明 |
+| `release-v0.12.0-checklist.md` | v0.12.0 发布检查单 |
+| `release-v0.12.1.md` | v0.12.1 补丁说明（issue #8 engine disabled 假红） |
 | `panel-information-architecture.md` | 面板信息架构与取舍（重要/可删/后置） |
 | `ui-iteration-20261119.md` | 面板 P0/P1/P2 的实现契约与变更记录 |
 | `architecture-map.md` | 模块依赖快照（2026-10-29 基线 + 11-24 复核计数） |

@@ -9,10 +9,10 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v0.12.0**（tag `v0.12.0`，Release 已发） |
-| 测试 | **1107 passed / 13 skipped** |
+| 版本 | **v0.12.1**（2026-11-30 补丁；tag/Release） |
+| 测试 | **1111 passed / 13 skipped** |
 | 独立版 | `:8080` active，0 红 / 1 黄（qfq） |
-| 母项目 | `:8081` vendor v0.12.0，0 红 / 1 黄（qfq） |
+| 母项目 | `:8081` vendor v0.12.1，0 红 / 1 黄（qfq） |
 | 发布门禁 | `deploy/release-gate.sh` 可 GO/NO-GO |
 | 最大架构缺口 | **回测/参数研究仍用自研 `Backtester`；rqalpha 只接管了实盘执行** |
 
