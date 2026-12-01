@@ -106,6 +106,7 @@ def main() -> int:
             "total_fees": legacy.total_fees,
             "metrics": metrics(legacy, len(days)),
             "trades_head": legacy.trades[:5],
+            "signals": legacy.signals,
             "skipped": legacy.skipped[:5],
         },
         "rqalpha": {
@@ -114,6 +115,7 @@ def main() -> int:
             "total_fees": rq.total_fees,
             "metrics": metrics(rq, len(days)),
             "trades_head": rq.trades[:5],
+            "signals": rq.signals,
             "skipped": rq.skipped[:5],
         },
         "diff": {

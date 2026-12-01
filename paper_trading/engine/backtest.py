@@ -67,6 +67,7 @@ class BacktestResult:
     total_fees: float = 0.0
     skipped: list[dict] = field(default_factory=list)
     per_rule: dict[str, dict] = field(default_factory=dict)
+    signals: list[dict] = field(default_factory=list)  # T 日收盘产生的待执行信号
     intraday_days: int = 0          # 有分钟线并重放了日内规则的天数（0=未重放）
     fingerprint: dict = field(default_factory=dict)   # 数据/参数指纹（M2 可复现）
 
@@ -387,6 +388,10 @@ class Backtester:
                         it = evaluate(r, ctx)
                         if it:
                             pending.append((rid, it, next_day))
+                            res.signals.append({
+                                "day": day, "rule": rid, "symbol": sym,
+                                "side": it.side, "reason": it.reason,
+                                "exec_day": next_day})
                             break
 
         res.start = days[0] if days else ""

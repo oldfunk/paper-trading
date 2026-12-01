@@ -69,6 +69,7 @@ class RqBacktester:
         self.skipped: list[dict] = []
         self.equity_curve: list[dict] = []
         self.trades: list[dict] = []
+        self.signals: list[dict] = []
         self.per_rule: dict[str, dict] = {}
         self.entry_day: dict[str, str] = {}
         self.peak: dict[str, float] = {}
@@ -197,6 +198,10 @@ class RqBacktester:
                 it = evaluate(r, ctx)
                 if it:
                     self.pending.append((rid, it, next_day))
+                    self.signals.append({
+                        "day": day, "rule": rid, "symbol": sym,
+                        "side": it.side, "reason": it.reason,
+                        "exec_day": next_day})
                     break
 
     # ---------- T+1 开盘执行 ----------
@@ -337,6 +342,7 @@ class RqBacktester:
         self.skipped = []
         self.equity_curve = []
         self.trades = []
+        self.signals = []
         self.per_rule = {}
         self.entry_day = {}
         self.peak = {}
@@ -403,6 +409,7 @@ class RqBacktester:
                 for t in self.trades), 2),
             skipped=self.skipped,
             per_rule=self.per_rule,
+            signals=self.signals,
             intraday_days=0,
         )
         try:
