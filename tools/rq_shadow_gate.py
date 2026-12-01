@@ -27,14 +27,19 @@ def main() -> int:
     d = Path(args.root) / "var" / "shadow"
     by_day: dict[str, dict] = {}
     for p in sorted(d.glob("rqalpha-*.json")) if d.exists() else []:
-        # 文件名 rqalpha-YYYYMMDD-HHMMSS.json；同日取最后一次
-        day = p.name.split("-")[1] if "-" in p.name else ""
-        if len(day) != 8:
-            continue
         try:
-            by_day[day] = json.loads(p.read_text(encoding="utf-8"))
+            rec = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
+        # 用报告里的数据末日（range[-1]）而不是文件日期：同一天重复跑不会
+        # 把“同一个数据日”冒充成两个影子交易日。
+        rng = rec.get("range") or []
+        day = str(rng[-1]).replace("-", "") if rng else ""
+        if len(day) != 8:
+            day = p.name.split("-")[1] if "-" in p.name else ""
+        if len(day) != 8:
+            continue
+        by_day[day] = rec
     days = sorted(by_day)[-max(1, int(args.days)):]
     failures = []
     for day in days:
