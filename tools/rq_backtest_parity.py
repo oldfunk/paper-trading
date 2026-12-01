@@ -32,7 +32,9 @@ def _trade_key(t: dict) -> tuple:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--symbol", required=True)
+    ap.add_argument("--symbol", default="")
+    ap.add_argument("--symbols", default="",
+                    help="逗号分隔的组合标的；与 --symbol 二选一")
     ap.add_argument("--start", required=True)
     ap.add_argument("--end", required=True)
     ap.add_argument("--db", default="data.db")
@@ -45,6 +47,11 @@ def main() -> int:
                     help="raw=引擎同源对照（默认）；qfq=数据口径对照")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
+    syms = [s.strip() for s in (args.symbols or args.symbol or "").split(",")
+            if s.strip()]
+    if not syms:
+        _emit({"ok": False, "error": "请给 --symbol 或 --symbols"})
+        return 2
 
     from paper_trading.data.db_manager import DataDBManager
     from paper_trading.engine.backtest import Backtester, FeeModel, metrics
@@ -52,18 +59,26 @@ def main() -> int:
     from paper_trading.utils.config import load_config
 
     db = DataDBManager(args.db)
-    if args.source == "raw":
-        bars_all = db.get_raw_bars(args.symbol, limit=400)
-    else:
-        bars_all = db.get_bars(args.symbol, limit=400)
-    bars_all = [b for b in bars_all
+    bars_by_sym = {}
+    all_days = set()
+    for sym in syms:
+        if args.source == "raw":
+            bars = db.get_raw_bars(sym, limit=400)
+        else:
+            bars = db.get_bars(sym, limit=400)
+        bars = [b for b in bars
                 if b.timestamp.date().isoformat() <= args.end]
-    days = sorted({b.timestamp.date().isoformat() for b in bars_all
-                   if args.start <= b.timestamp.date().isoformat() <= args.end})
-    if len(days) < 2:
-        _emit({"ok": False, "error": f"{args.symbol} 区间数据不足：{len(days)} 天"})
+        if bars:
+            bars_by_sym[sym] = bars
+            all_days |= {b.timestamp.date().isoformat() for b in bars
+                         if args.start <= b.timestamp.date().isoformat() <= args.end}
+    if not bars_by_sym:
+        _emit({"ok": False, "error": f"{syms} 无数据"})
         return 3
-    bars_by_sym = {args.symbol: bars_all}
+    days = sorted(all_days)
+    if len(days) < 2:
+        _emit({"ok": False, "error": f"{syms} 区间数据不足：{len(days)} 天"})
+        return 3
 
     cfg = {
         "enabled": False, "universe": "list",
@@ -73,7 +88,7 @@ def main() -> int:
         "rules": [{
             "id": f"ma{args.short}-{args.long}",
             "type": "ma_cross",
-            "symbols": [args.symbol],
+            "symbols": syms,
             "params": {"short": args.short, "long": args.long},
             "action": {"value": args.value},
             "once": False,
@@ -116,7 +131,7 @@ def main() -> int:
     nav_tol = max(1.0, float(args.cash) * 0.0001, slip_tol)
     out = {
         "ok": True,
-        "symbol": args.symbol, "start": args.start, "end": args.end,
+        "symbol": ",".join(syms), "start": args.start, "end": args.end,
         "days": len(days), "source": args.source,
         "legacy": {
             "final_equity": round(legacy.final_equity, 2),
