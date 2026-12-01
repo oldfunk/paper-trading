@@ -140,9 +140,9 @@ def main() -> int:
         checks["order_day_after_signal"] = order["day"] > signal["day"]
         if state["auction_open"] is not None:
             # 买入滑点：固定 0.01 或百分比，取配置上限做宽松校验
-            slip = max(float(tcfg.get("slippage_fixed") or 0.0),
-                       float(state["auction_open"])
-                       * float(tcfg.get("slippage_pct") or 0.0))
+            slip_fixed = float(getattr(tcfg, "slippage_fixed", 0.0) or 0.0)
+            slip_pct = float(getattr(tcfg, "slippage_pct", 0.0) or 0.0)
+            slip = max(slip_fixed, float(state["auction_open"]) * slip_pct)
             checks["fill_near_auction_open"] = (
                 abs(float(trade["price"]) - state["auction_open"]) <= slip + 0.02)
     _emit({
