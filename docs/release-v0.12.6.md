@@ -50,3 +50,17 @@ qfq warn 锚点不一致：['000848', '002215']
 ## 回滚
 
 - 回 `v0.12.5` 并重启 dashboard；legacy/auto 实例会重新按 local raw 报红。
+
+## 发布结果（2026-12-01）
+
+- tag：`v0.12.6`（commit `592ed5b`）
+- Release：https://github.com/oldfunk/paper-trading/releases/tag/v0.12.6
+- 生产 `release-gate`（含全量 pytest）：**GO**
+  - 全量 **1139 passed / 13 skipped**；
+  - `:8080` 部署 `0.12.6`；`ops check` `ok=true`、`quote=green`、
+    仅 `qfq=warn`；
+- `:8081` 旧版 v0.12.1 仍红（未 vendor）；用 v0.12.6 代码对 `:8081`
+  只读跑：`ok=True`、`quote=green（2 只，daily_source=auto）`、
+  `qfq=warn`。母项目 vendor v0.12.6 后红项应消失，不需要补 10 只
+  config 池 raw。
+- 母侧：issue #13 已更新诊断与 vendor 命令。

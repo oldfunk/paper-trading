@@ -2045,6 +2045,21 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     未切；P4 影子 cron `10 21 * * 1-5` 已装，首份报告 `ok=true`；
   - 验收：全量 **1132 passed / 13 skipped**。
 
+- [x] **T140 修复 :8081 ops 行情红灯误报**（2026-12-01）：
+  - 18:09 `:8081` `ops check` `quote=red`（10/11 只落后）；`m3 daily-check`
+    `raw_gate=red`；
+  - 实际计划 #26 用母库 screening 池，动作 `buy 002215`、`hold 000848`；
+    `002215` 本地 raw 无记录，但 `daily_source=auto` 从母库取到 12-01；
+    engine 关闭，不存在引擎吃坏 raw；
+  - v0.12.5：行情闸宇宙=持仓 ∪ 计划买卖 ∪ 启用规则；v0.12.6：legacy/auto
+    按 `bridge.get_bars()` 实际源检查，rqalpha/engine 仍走 `raw_gate`；
+  - 用 v0.12.6 代码对 :8081 只读跑：`ok=True`、`quote=green（2 只，
+    daily_source=auto）`、`qfq=warn`；
+  - 发布 v0.12.5/v0.12.6；:8080 已部署；:8081 待母项目 vendor v0.12.6
+    （issue #13 已更新）；
+  - 验收：全量 **1139 passed / 13 skipped**；新增
+    `tests/test_ops_effective_universe.py` 7 条。
+
 
 
 
