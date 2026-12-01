@@ -1,5 +1,0 @@
-docs(release): v0.12.2 发布结果与生产证据
-
-- tag v0.12.2 / Release；PR #10 squash 合入，关闭被并入的 #4
-- :8080 部署 v0.12.2；release-gate GO；钱类快照前后一致
-- ops intraday green；:8081 待母项目 vendor
