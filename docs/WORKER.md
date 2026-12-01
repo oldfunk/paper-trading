@@ -2013,6 +2013,16 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   `subtree pull v0.12.2` + 第 4 条 cron。附带修复 `release-gate.sh`
   （未装 pytest-timeout 不再 NO-GO）与 POSIX secrets fixture `0600`。
 
+- [x] **T137 G1-2/G1-3：T+1 开盘可行性 + 引擎迁移拍板**（2026-12-01）：
+  `tools/rqalpha_t1_probe.py` 验证 `handle_bar` 只记信号、下一交易日
+  `open_auction` 下单；rqalpha 在 BAR 事件按 `open_auction=True` 撮合，
+  成交价取日线 `open`。实测 000858：信号 11-03 close 75.55 → 11-04
+  开盘 75.54 成交；immediate 对照仍为 11-03 15:00 @75.55。
+  **用户决定（G1-3）：替换自研 L1 撮合/回测 → rqalpha**，不再把自研
+  `Backtester` 当主引擎；路线 `docs/engine-migration-rqalpha.md`（P0–P6）。
+  自研保留：策略信号（规则/AI）、数据适配、账本审计、风控闸门。
+  G1 分支未合并、未部署；G1-4 从 P0 开关/骨架开始。
+
 
 
 

@@ -60,13 +60,15 @@ G1 未拍板不写 G2 的撮合代码；G2 未观察不改默认成交行为。
 
 | ID | 状态 | 任务 | 交付/验收 |
 |---|---|---|---|
-| G1-1 | pending | 回测数据适配可行性 | 用同一份冻结 K 线/费用/规则，让 rqalpha 回测入口能读本地数据；不接生产 |
-| G1-2 | pending | 新旧回测对照 | `docs/rqalpha-backtest-parity.md`：成交笔数/价格/费用/收益/回撤差异表 + 容差 |
-| G1-3 | pending | 拍板：替换 / 保留 | 二选一必须书面：替换计划，或“保留自研回测”的立项偏差记录 + 理由 |
-| G1-4 | pending | 若替换：接线与门禁 | `engine backtest/optimize/research` 走新引擎；旧路径保留开关；parity 测试进 CI |
-| G1-5 | pending | 若不替换：补偏差记录 | `docs/founding-mandate` 增补：L1 回测自研的显式例外，不再含糊 |
+| G1-1 | done | 回测数据适配可行性 | `PaperDataSource + RawDayBarStore` 多日回放成功；000858 11-03..11-27 产生成交/费用；不接生产 |
+| G1-2 | done | 新旧回测对照（T+1 语义） | 已解决：rqalpha 6.4.2 日线 `next_bar` 被强制 `current_bar`；策略层 `handle_bar` 只记信号 → 下一交易日 `open_auction` 下单，实测 000858 11-03 close 75.55 → 11-04 open 75.54。见 `docs/rqalpha-backtest-parity.md` 5.2 |
+| G1-3 | done | 拍板：替换 / 保留 | **2026-12-01 用户决定：替换自研 L1 撮合/回测 → rqalpha**；路线见 `docs/engine-migration-rqalpha.md`（P0–P6） |
+| G1-4 | in_progress | 替换：接线与门禁 | 按 `engine-migration-rqalpha.md`：P0 开关/骨架 → P1 单标的 parity → P2 组合 parity → P3 优化/研究 → P4 影子 → P5 切换；旧路径保留开关 |
+| G1-5 | n/a | 若不替换：补偏差记录 | 已选择替换，本条不适用；`docs/founding-mandate.md` 的 L1 偏差随迁移关闭 |
 
-**验收硬条件**：G1-3 没有书面结论，G1 不算完成；不得用“当前测试绿”代替 parity。
+**验收硬条件**：G1-3 已书面决定“替换”；G1-4 的 P1/P2 parity 未过不得切默认；
+不得用“当前测试绿”代替 parity。**从 2026-12-01 起不再给自研 L1 增加新功能**，
+修 bug 仅限阻断性；唯一执行路线是 `docs/engine-migration-rqalpha.md`。
 
 ### G2 — 撮合细化（P0/P1，依赖 G1 决策）
 

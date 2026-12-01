@@ -31,6 +31,7 @@
 | `matching-refinement.md` | 撮合细化设计（成交量/涨跌停排队/竞价）与回归清单（未改代码） |
 | `research-process.md` | 参数研究流程（样本内→样本外→前向；不自动上生产） |
 | `rqalpha-backtest-parity.md` | G1 回测 parity 方案与容差/决策模板（M1 架构缺口） |
+| `engine-migration-rqalpha.md` | **引擎迁移决定与 P0–P6 路线**：自研 L1 → rqalpha（2026-12-01） |
 | `release-v0.12.0.md` | v0.12.0 发布说明 |
 | `release-v0.12.0-checklist.md` | v0.12.0 发布检查单 |
 | `release-v0.12.1.md` | v0.12.1 补丁说明（issue #8 engine disabled 假红） |

@@ -112,6 +112,22 @@ curl -s http://127.0.0.1:8081/api/overview | head -c 300
 - 本机验证过再改 `data.intraday_enabled: true` 可把“未启用”和
   “已启用但今日无数据”分开显示。
 
+### 6.1 一条命令验收（升级后必跑）
+
+```sh
+# 独立版
+bash deploy/verify-instance.sh --root /home/nec/paper-trading \
+  --port 8080 --expect 0.12.2
+
+# 合并树（若保留母侧 minute_sync_mother.sh，加 --allow-external-minute）
+bash deploy/verify-instance.sh --root /home/nec/stock-dashboard/paper_trading \
+  --port 8081 --expect 0.12.2 --allow-external-minute
+```
+
+它会只读核对：版本、`agent tick`/`calendar sync`/分钟 cron、今日
+`minute_bars`、最新计划、`/api/intraday`、`/api/overview`、`/api/health`。
+退出码 0=全过，1=有 FAIL；失败项会直接打印，不需要再逐条手工查。
+
 建议把 1)+2) 做进收盘后的 daily-check：**"计划窗口过去了但计划日期还停在昨天"**
 就是本次事故最直接的机器判据。
 
