@@ -41,6 +41,8 @@ def main() -> int:
     ap.add_argument("--long", type=int, default=20)
     ap.add_argument("--value", type=float, default=10000.0)
     ap.add_argument("--cash", type=float, default=100000.0)
+    ap.add_argument("--source", default="raw", choices=["raw", "qfq"],
+                    help="raw=引擎同源对照（默认）；qfq=数据口径对照")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
@@ -50,7 +52,10 @@ def main() -> int:
     from paper_trading.utils.config import load_config
 
     db = DataDBManager(args.db)
-    bars_all = db.get_bars(args.symbol, limit=400)
+    if args.source == "raw":
+        bars_all = db.get_raw_bars(args.symbol, limit=400)
+    else:
+        bars_all = db.get_bars(args.symbol, limit=400)
     bars_all = [b for b in bars_all
                 if b.timestamp.date().isoformat() <= args.end]
     days = sorted({b.timestamp.date().isoformat() for b in bars_all
@@ -112,7 +117,7 @@ def main() -> int:
     out = {
         "ok": True,
         "symbol": args.symbol, "start": args.start, "end": args.end,
-        "days": len(days),
+        "days": len(days), "source": args.source,
         "legacy": {
             "final_equity": round(legacy.final_equity, 2),
             "trades": len(legacy.trades),
