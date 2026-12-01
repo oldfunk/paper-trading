@@ -76,3 +76,28 @@ curl -s http://127.0.0.1:8081/api/overview  | head -c 300   # prices_ready=true
 - 发布版 `config.yaml` 默认 `intraday_enabled: auto`，第二实例不装
   也不会假红；
 - 母项目 vendor 需重新 `subtree pull v0.12.2`，并在第二实例补第 4 条 cron。
+
+## 发布结果（2026-12-01）
+
+- tag：`v0.12.2`（commit `752d0d3`）
+- Release：https://github.com/oldfunk/paper-trading/releases/tag/v0.12.2
+- PR：#10（已 squash 合入 main；#4 的部署脚本/文档已并入并关闭 #4）
+- 独立版 :8080：`752d0d3`，`paper_trading.__version__ = 0.12.2`；
+  dashboard active；`/api/intraday` `available=true`、`/api/overview`
+  `intraday_enabled=true`/`prices_ready=true`、`ops check` `intraday=green`
+- `release-gate`（生产 :8080，含全量 pytest）：**GO**
+  - 全量 **1120 passed / 13 skipped**；
+  - 钱类快照前后一致：cash 55,540.5552 / 持仓 4 / fills 49 / nav 41；
+  - `ops check` 0 红；`data contract` / `raw-coverage --gate` / `qfq-check`
+    / `m3 daily-check` 均 PASS；面板 5 个接口 200
+- 顺带修复：`release-gate.sh` 在未装 `pytest-timeout` 的环境不再 NO-GO；
+  `test_security_t120` 在 POSIX 上补 `0600` fixture
+- 母项目 :8081：待母项目 `subtree pull v0.12.2` + 安装第 4 条 cron（子项目
+  不直接改母库）
+
+## 回滚
+
+- 代码：生产 `git checkout v0.12.1` 并重启 dashboard；分时缺失只影响面板，
+  不阻断交易；
+- cron：删掉 `6,21,36,51 9-15 * * 1-5 ... m3_minute_intraday.sh` 一行；
+- 账本不回滚（本版本未改交易/账本代码）。

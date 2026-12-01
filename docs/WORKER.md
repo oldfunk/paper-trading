@@ -2008,6 +2008,10 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   文档 `docs/second-instance.md`（四条 cron）、`docs/release-v0.12.2.md`。
   验收：`tests/test_intraday_config_t136.py` 6 条 + `tests/test_ops_t126.py`
   新增 3 条；全量 **1120 passed / 13 skipped**。
+  发布：tag `v0.12.2`（`752d0d3`）+ GitHub Release；生产 :8080 已部署
+  （`release-gate` GO，钱类快照未变，`ops intraday=green`）；母项目待
+  `subtree pull v0.12.2` + 第 4 条 cron。附带修复 `release-gate.sh`
+  （未装 pytest-timeout 不再 NO-GO）与 POSIX secrets fixture `0600`。
 
 
 

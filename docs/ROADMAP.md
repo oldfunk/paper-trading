@@ -5,7 +5,7 @@
 > 迭代时不得遗忘这里的事项；未完成的 P0 不进入下一里程碑。
 
 - 当前里程碑：**M1/M2/M3/M4 已验收**（M3 观察期 2026-11-16 签字；M4 收尾完成）；**v0.12.0 已发布**；下一阶段 **G1 rqalpha 回测 parity（M1 架构缺口复核）→ G2 撮合 → G3/G4 → v0.13**
-- 当前版本：**v0.12.2**（2026-12-01 补丁；第二实例分时采集安装/配置/巡检，issue #9；**1120 passed / 13 skipped**；待部署）
+- 当前版本：**v0.12.2**（2026-12-01 补丁；第二实例分时采集安装/配置/巡检，issue #9；**1120 passed / 13 skipped**；生产 :8080 已部署，:8081 待母项目 vendor）
 - 当前迭代计划：**`docs/development-plan-20261128.md`**（G0 观察 → G1 回测 parity → G2 撮合 → G3 归因/数据 → G4 运维 → G5 v0.13）
 - 纪律：**M1 已验收，但“回测用 rqalpha”仍未闭环**（当前 `engine backtest/optimize/research` 用自研 Backtester）；G1 必须先拍板替换或书面向立项偏差记录例外，不得静默沿用
 - 相关：`README.md`（用法）、`AGENTS.md`（Agent 硬约束）、`docs/`（本文档）
@@ -247,7 +247,7 @@
 | 2026-11-28 | v0.11.0+ | T130–T132 | **研究/报告/门禁**：`strategy research`（样本内→样本外→前向占位，不自动写生产）；`report --benchmark` + 行业归因；面板“报告”页（日/周报+逐日审计）；`deploy/release-gate.sh`；CODEOWNERS/安全治理。 |
 | 2026-11-28 | v0.12.0 | 发布 | **v0.12.0 发布**（用户决定加速，post-release 观察 11-30/12-01）：I5 策略组合/额度、A4–A7、B1–B5、C1/C3、运维自动化、面板四页、参数研究；全量 1107 passed / 13 skipped；release-gate GO；daily-check 0 红；tag `v0.12.0` + GitHub Release；母项目 vendor `4616b55` 并部署 :8081。 |
 | 2026-11-30 | v0.12.1 | 补丁 | **issue #8**：`engine.enabled=false` 时 `/api/health`/`ops check` 交易日假红；`heartbeat` 增加 `engine_enabled`，三者统一读配置；false→disabled，true/None→fail-closed。全量 **1111 passed / 13 skipped**；tag/Release + 母项目 vendor。 |
-| 2026-12-01 | v0.12.2 | 补丁 | **issue #9**：第二实例无分时/盘中盈亏。`m3_minute_intraday.sh` 支持 `PT_ROOT/PT_PY/PT_DATA_DB`；`install-instance-cron.sh` 增第 4 条分钟 cron（`MINUTE=1`，`--check` 核对）；`data.intraday_enabled=auto/true/false`；`/api/intraday`、`/api/overview` 增加 `intraday_enabled` 并区分“未启用”与“无数据”；`ops check` 未启用 `skip`、启用过期 `warn`（不判红）。全量 **1120 passed / 13 skipped**；待部署。 |
+| 2026-12-01 | v0.12.2 | 补丁 | **issue #9**：第二实例无分时/盘中盈亏。`m3_minute_intraday.sh` 支持 `PT_ROOT/PT_PY/PT_DATA_DB`；`install-instance-cron.sh` 增第 4 条分钟 cron（`MINUTE=1`，`--check` 核对）；`data.intraday_enabled=auto/true/false`；`/api/intraday`、`/api/overview` 增加 `intraday_enabled` 并区分“未启用”与“无数据”；`ops check` 未启用 `skip`、启用过期 `warn`（不判红）。全量 **1120 passed / 13 skipped**；tag/Release；生产 :8080 GO，:8081 待母项目 vendor。 |
 | 2026-11-24 | v0.10.1 | P2 + 接缝 | **第二实例面板修复**：内置方案切换免口令（custom/改指令仍要口令）、`/api/intents` 旧线实例降级；**母项目接口探针** `data contract`（策略/行业/基准形状+新鲜度，形状错误 exit 3）；母项目 issue #10（基准/行业契约）与 #11（v0.10.1 通知）关闭；新增面板信息架构与迭代计划。全量 **1005 passed / 13 skipped**；生产 :8080/:8081 已部署。 |
 | 2026-11-23 | v0.10.0 | M3/M4 + P2 | **v0.10.0** 合流与发布（母项目 vendor）：母策略闸门/AVOID 强制离场、T96 计划新鲜度、执行顺序 卖→买→hold、面板 P1/P2（曲线/分时/FIFO/CSV）、T101 丢单修复、T102 `action_funnel` 终态门禁。全量 993→996；引擎接单沙箱复验（SELL 000426 100 成交，生产账本 md5 未变）。 |
 | 2026-10-29 | — | **重构 M1 关闭**（`refactor-plan-open-source.md` 里程碑体系，与本文件旧 M1/M2 编号并存待 T27 统一） | **M1（rqalpha 数据适配与 parity）正式签字关闭**：七条门禁+第 8 条+四条件全满足（`docs/m1-signoff.md` 终评）。关键证据：判定层 111/111 全等（T19）、S 级 97.3%/100%、26+1 笔缺口全归因（T19-F 表+T12 收尾）、T16 钱类双侧双跑（T29：事故尺度/涨跌停带实测等价、费用差=过户费 0.001% 量化到分、3 条 L2 N/A 论证）、D1 终局裁决（T18：current_bar+F 级书面容差，T+1=M2 路径）。生产迁 NEC（Pi 过劳，sha256 数据零丢失）；心跳看门狗上线。340 passed。**下一步 M2 拍板（前置 T13）**。 |
