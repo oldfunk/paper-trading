@@ -3315,6 +3315,11 @@ def main() -> None:
                 emit(r, ok=not r.get("error"), error=r.get("error"))
                 return
             if args.engine_command in ("optimize", "walkforward"):
+                if str(cfg.get("backtest_engine") or "legacy") == "rqalpha":
+                    emit(None, ok=False,
+                         error="optimize/walkforward 的 rqalpha 接线在 P3；"
+                               "当前请用 engine.backtest_engine=legacy")
+                    sys.exit(2)
                 days_n = int(args.days)
                 syms = list(args.symbols or [])
                 for r0 in (cfg.get("rules") or []):
@@ -3401,12 +3406,31 @@ def main() -> None:
                    for r in (cfg.get("rules") or [])):
                 minutes_by_day = load_minutes(bridge.data_db, syms, days)
             # 回测默认口径 = 实盘：固定滑点 + 同一组仓位上限（config.yaml）
-            res = Backtester(cfg, fee=fee,
-                             slippage_pct=args.slippage_pct,
-                             slippage_fixed=float(tcfg.slippage_fixed),
-                             risk=risk_cfg).run(
-                                 bars_by_sym, days, initial_cash=args.cash,
-                                 minutes_by_day=minutes_by_day)
+            engine_name = str(cfg.get("backtest_engine") or "legacy")
+            if engine_name == "rqalpha":
+                if minutes_by_day:
+                    emit(None, ok=False,
+                         error="rqalpha 回测 P1 只支持日线规则；"
+                               "日内规则接线在 P2")
+                    sys.exit(2)
+                from paper_trading.engine.rq_backtest import RqBacktester
+
+                res = RqBacktester(
+                    cfg, fee=fee, fee_cfg=tcfg,
+                    slippage_pct=args.slippage_pct,
+                    slippage_fixed=float(tcfg.slippage_fixed),
+                    risk=risk_cfg,
+                    data_db=str(getattr(bridge.data_db, "db_path", "data.db")),
+                    bundle=(getattr(args, "bundle", None)
+                            or str(Path.home() / ".rqalpha" / "bundle")),
+                ).run(bars_by_sym, days, initial_cash=args.cash)
+            else:
+                res = Backtester(cfg, fee=fee,
+                                 slippage_pct=args.slippage_pct,
+                                 slippage_fixed=float(tcfg.slippage_fixed),
+                                 risk=risk_cfg).run(
+                                     bars_by_sym, days, initial_cash=args.cash,
+                                     minutes_by_day=minutes_by_day)
             m = metrics(res, len(days))
             m["qfq_gate"] = qfq_gate
             m["trades_detail"] = res.trades[-50:]
