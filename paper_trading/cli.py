@@ -3315,10 +3315,13 @@ def main() -> None:
                 emit(r, ok=not r.get("error"), error=r.get("error"))
                 return
             if args.engine_command in ("optimize", "walkforward"):
-                if str(cfg.get("backtest_engine") or "legacy") == "rqalpha":
+                engine_name = str(cfg.get("backtest_engine") or "legacy")
+                bundle = (getattr(args, "bundle", None)
+                          or str(Path.home() / ".rqalpha" / "bundle"))
+                if engine_name == "rqalpha" and args.grid in INTRADAY_GRIDS:
                     emit(None, ok=False,
-                         error="optimize/walkforward 的 rqalpha 接线在 P3；"
-                               "当前请用 engine.backtest_engine=legacy")
+                         error="rqalpha optimize/walkforward P3 只支持日线网格；"
+                               "日内网格请用 backtest_engine=legacy")
                     sys.exit(2)
                 days_n = int(args.days)
                 syms = list(args.symbols or [])
@@ -3332,7 +3335,10 @@ def main() -> None:
                 qfq_gate = _qfq_gate(syms, days_n)
                 bars_by_sym, all_days = {}, set()
                 for s in syms:
-                    bars = bridge.data_db.get_bars(s, limit=days_n + 10)
+                    if engine_name == "rqalpha":
+                        bars = bridge.data_db.get_raw_bars(s, limit=days_n + 10)
+                    else:
+                        bars = bridge.data_db.get_bars(s, limit=days_n + 10)
                     if bars:
                         bars_by_sym[s] = bars
                         all_days.update(b.timestamp.date().isoformat() for b in bars)
@@ -3358,13 +3364,21 @@ def main() -> None:
                                        initial_cash=args.cash, top=args.top,
                                        split=args.split,
                                        slippage_fixed=slip_fixed, risk=risk_cfg,
-                                       minutes_by_day=grid_minutes)
+                                       minutes_by_day=grid_minutes,
+                                       engine=engine_name,
+                                       data_db=str(getattr(bridge.data_db,
+                                                           "db_path", "data.db")),
+                                       bundle=bundle, fee_cfg=tcfg)
                 else:
                     out = grid_search(cfg, bars_by_sym, grid_days,
                                       args.grid, syms, value=args.value, fee=fee,
                                       initial_cash=args.cash, top=args.top,
                                       slippage_fixed=slip_fixed, risk=risk_cfg,
-                                      minutes_by_day=grid_minutes)
+                                      minutes_by_day=grid_minutes,
+                                      engine=engine_name,
+                                      data_db=str(getattr(bridge.data_db,
+                                                          "db_path", "data.db")),
+                                      bundle=bundle, fee_cfg=tcfg)
                 # M2 可复现：网格/前向的全部变体共用同一数据快照，绑一次哈希
                 from paper_trading.engine.provenance import bars_fingerprint
 
