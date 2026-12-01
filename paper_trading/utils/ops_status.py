@@ -88,6 +88,66 @@ def _symbols(bridge) -> list[str]:
     return sorted(syms)
 
 
+def _effective_quote_check(bridge, syms: list[str], day: str) -> dict:
+    """按实例**实际执行源**检查日线新鲜度（auto/local/mother），不是只看 raw。"""
+    if not syms:
+        return _check("quote", "行情/执行源新鲜度", "skip",
+                      "无有效宇宙（无持仓/计划/启用规则）")
+    try:
+        from paper_trading.utils.config import load_config
+
+        ds = str(((load_config(getattr(bridge, "config_path", "config.yaml"))
+                   .get("data") or {}).get("daily_source") or "auto"))
+    except Exception:                       # noqa: BLE001
+        ds = "auto"
+    missing: list[str] = []
+    stale: list[tuple[str, str]] = []
+    for s in syms:
+        try:
+            bars = bridge.get_bars(s, limit=5)
+        except Exception:                   # noqa: BLE001
+            bars = []
+        if not bars:
+            missing.append(s)
+            continue
+        try:
+            last = bars[-1].timestamp.date().isoformat()
+        except Exception:                   # noqa: BLE001
+            missing.append(s)
+            continue
+        if last < day:
+            stale.append((s, last))
+    if missing or stale:
+        bits = []
+        if stale:
+            bits.append(f"落后 {len(stale)}/{len(syms)} 只"
+                        f"（示例 {[f'{s}@{d}' for s, d in stale[:3]]}）")
+        if missing:
+            bits.append(f"无可用日线 {len(missing)}/{len(syms)} 只"
+                        f"（示例 {missing[:3]}）")
+        return _check("quote", "行情/执行源新鲜度", "red",
+                      "；".join(bits) + f"（daily_source={ds}）",
+                      "检查 sync/fetch-raw 或母库源")
+    return _check("quote", "行情/执行源新鲜度", "green",
+                  f"{len(syms)} 只全部新鲜（daily_source={ds}）")
+
+
+def _quote_check(bridge, syms: list[str], day: str, *,
+                 engine_enabled, executor: str) -> dict:
+    """引擎/rqalpha 用本地 raw；legacy/关闭引擎用实际 bar_source。"""
+    if engine_enabled is not False or str(executor) == "rqalpha":
+        from paper_trading.utils.m3_verify import check_raw_gate
+
+        rg = check_raw_gate(bridge.data_db, syms, day, days=60)
+        level = str(rg.get("status") or "warn")
+        return _check("quote", "行情/raw 口径与新鲜度",
+                      "green" if level == "green" else
+                      ("red" if level == "red" else "warn"),
+                      str(rg.get("detail") or level),
+                      "data raw-coverage --gate；检查 fetch-raw cron 与母库参照")
+    return _effective_quote_check(bridge, syms, day)
+
+
 def build_status(bridge, *, backup_dir: Optional[str] = None,
                  max_backup_age_hours: float = 26.0,
                  today: Optional[str] = None,
@@ -111,13 +171,16 @@ def build_status(bridge, *, backup_dir: Optional[str] = None,
         "ledger backup --keep 20；检查 backups/ 目录与 cron"))
 
     # 2) 心跳（不调 check()，避免把 health_status 覆盖成非看门狗口径）
+    engine_cfg: dict = {}
     try:
         from paper_trading.engine.config import load_engine_config
 
-        engine_enabled = bool(load_engine_config(
-            getattr(bridge, "config_path", "config.yaml")).get("enabled"))
+        engine_cfg = load_engine_config(
+            getattr(bridge, "config_path", "config.yaml"))
+        engine_enabled = bool(engine_cfg.get("enabled"))
     except Exception:                       # noqa: BLE001 - 配置坏按 fail-closed
         engine_enabled = None
+    executor = str(engine_cfg.get("executor") or "legacy")
     hp = hb.probe(now=now, engine_enabled=engine_enabled)
     bad = hp.get("unhealthy") or []
     checks.append(_check(
@@ -130,23 +193,16 @@ def build_status(bridge, *, backup_dir: Optional[str] = None,
     # 3) 行情 raw_gate（本地 raw + 母库参照）
     if check_quote:
         try:
-            from paper_trading.utils.m3_verify import check_raw_gate
-
             syms = _symbols(bridge)
-            rg = check_raw_gate(bridge.data_db, syms, day, days=60)
-            level = str(rg.get("status") or "warn")
-            checks.append(_check(
-                "quote", "行情/raw 口径与新鲜度",
-                "green" if level == "green" else
-                ("red" if level == "red" else "warn"),
-                str(rg.get("detail") or level),
-                "data raw-coverage --gate；检查 fetch-raw cron 与母库参照"))
+            checks.append(_quote_check(
+                bridge, syms, day, engine_enabled=engine_enabled,
+                executor=executor))
         except Exception as exc:            # noqa: BLE001
-            checks.append(_check("quote", "行情/raw 口径与新鲜度", "warn",
+            checks.append(_check("quote", "行情/执行源新鲜度", "warn",
                                  f"检查失败：{type(exc).__name__}: {exc}",
                                  "data raw-coverage --gate 手动复核"))
     else:
-        checks.append(_check("quote", "行情/raw 口径与新鲜度", "skip",
+        checks.append(_check("quote", "行情/执行源新鲜度", "skip",
                              "已按参数跳过"))
 
     # 3b) 前复权锚点/源切换（本地 vs 母库同日比值）

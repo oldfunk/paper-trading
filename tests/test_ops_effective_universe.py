@@ -60,3 +60,52 @@ def test_enabled_engine_rules_are_included(tmp_path):
     b.config_path = str(cfg)
     assert "600000" in _symbols(b)
     assert "000333" not in _symbols(b)
+
+def test_effective_quote_uses_execution_bars(monkeypatch):
+    from datetime import datetime
+    from paper_trading.utils import ops_status
+
+    class _B:
+        config_path = "/nonexistent.yaml"
+
+        def get_bars(self, sym, limit=5):
+            return [SimpleNamespace(timestamp=datetime(2026, 12, 1))]
+
+    out = ops_status._effective_quote_check(_B(), ["002215"], "2026-12-01")
+    assert out["status"] == "green"
+    assert "002215" not in out["detail"] or "全部新鲜" in out["detail"]
+
+
+def test_effective_quote_red_when_missing_or_stale():
+    from datetime import datetime
+    from paper_trading.utils import ops_status
+
+    class _Missing:
+        config_path = "/nonexistent.yaml"
+
+        def get_bars(self, sym, limit=5):
+            return []
+
+    assert ops_status._effective_quote_check(
+        _Missing(), ["002215"], "2026-12-01")["status"] == "red"
+
+    class _Stale:
+        config_path = "/nonexistent.yaml"
+
+        def get_bars(self, sym, limit=5):
+            return [SimpleNamespace(timestamp=datetime(2026, 11, 30))]
+
+    assert ops_status._effective_quote_check(
+        _Stale(), ["002215"], "2026-12-01")["status"] == "red"
+
+
+def test_effective_quote_skip_without_universe():
+    from paper_trading.utils import ops_status
+
+    class _B:
+        config_path = "/nonexistent.yaml"
+
+        def get_bars(self, sym, limit=5):
+            return []
+
+    assert ops_status._effective_quote_check(_B(), [], "2026-12-01")["status"] == "skip"
