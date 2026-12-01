@@ -89,7 +89,7 @@ T+1 已由 G1-2 验证：`open_auction` 下单在 BAR 事件按 `open_auction=Tr
 | P1 单标的 parity | **done** | 7 标的 raw/raw 全部通过（成交日期/方向/股数一致，费用一致，NAV 差在滑点容差内）。详见 `rqalpha-backtest-parity.md` 5.3 |
 | P2 组合 parity | **partial** | 5 标的/35k 现金约束通过（10 笔一致，NAV 差 74.99 ≤ 75）；涨跌停/停牌/公司行为边界待补 |
 | P3 优化/研究接线 | **done（日线）** | `grid_search(engine="rqalpha")` top5 排序/参数与 legacy 完全一致；日内网格仍 fail-closed 到 P2 |
-| P4 生产影子 | **in_progress** | 影子 cron `10 21 * * 1-5` 已装；首份报告 `var/shadow/rqalpha-20261201-142922.json` `ok=true`（7 标的/60 日、3 笔一致、NAV 差 3.99 ≤ 10）；待连续 5 个交易日 |
+| P4 生产影子 | **in_progress** | 影子 cron `10 21 * * 1-5` 已装；首份报告 `var/shadow/rqalpha-20261201-142922.json` `ok=true`（7 标的/60 日、3 笔一致、NAV 差 3.99 ≤ 10）；门禁 `tools/rq_shadow_gate.py --days 5` 当前 **1/5** |
 | P5 默认切换 | 待 P4 | 默认改 `rqalpha`，保留 legacy 回滚 |
 | P6 清理 | 待 P5 | 旧 `Backtester` 归档 |
 
