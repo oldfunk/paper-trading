@@ -104,6 +104,49 @@ PYTHONPATH=/home/nec/paper-trading \
 3. 或改走 rqalpha 分钟回测（需要分钟数据覆盖）；
 4. 若都不行，G1-3 必须书面决定“保留自研回测”的立项偏差例外，不能默认。
 
+## 5.2 2026-12-01 T+1 开盘探针（G1-2）
+
+工具：`tools/rqalpha_t1_probe.py`（隔离脚本，不接生产）。
+
+**做法（不改 rqalpha 的 `matching_type`）**：策略层把 `handle_bar` 的下单
+延后到下一交易日 `open_auction`：
+
+- `handle_bar` 只记录信号（信号日/收盘价），不下单；
+- 下一交易日 `open_auction` 里调用 `order_shares`；
+- rqalpha 把该单放进 `_open_auction_orders`，BAR 事件用
+  `open_auction=True` 撮合，成交价取 `get_open_auction_bar().open`
+  （`BaseDataSource.get_open_auction_bar` 默认回落到日线 `open`）。
+
+```bash
+cd /tmp/pt-g1   # 或任意 G1 分支 checkout（不接生产）
+/home/nec/venvs/rq-engine/bin/python tools/rqalpha_t1_probe.py \
+  --symbol 000858 --start 2026-11-03 --end 2026-11-27 \
+  --db /home/nec/paper-trading/data.db \
+  --bundle /home/nec/.rqalpha/bundle --mode defer --json
+```
+
+实测结果（rqalpha 6.4.2 / 本地日线）：
+
+| mode | 信号日 / close | 下单日 | 成交时间 / 价格 | T+1 开盘？ |
+|---|---|---|---|---|
+| `defer` | 2026-11-03 / 75.55 | 2026-11-04 | 2026-11-04 00:00 / **75.54** | ✅ |
+| `immediate`（对照） | 2026-11-03 / 75.55 | 2026-11-03 | 2026-11-03 15:00 / 75.55 | ❌（当根收盘） |
+
+`defer` 的 checks 全为 true：`trade_day_is_order_day`、
+`order_day_after_signal`、`fill_near_auction_open`（75.54 = 11-04 开盘价，
+买入无额外滑点；佣金 5.00、过户费 0.07554 与 G1-1 一致）。
+
+**结论（G1-2 完成）**：日线 T+1 开盘**不需要**给 rqalpha 打补丁，也不需要
+分钟回测；策略层 wrapper（信号日只记录，下一交易日 `open_auction` 下单）
+即可复现自研 `Backtester` 的“T 收盘信号 → T+1 开盘成交”。
+
+G1-3 仍需书面拍板并补边界用例：
+
+1. 开盘涨停/跌停/停牌时 `open_auction` 的拒单/部分成交是否与自研撮合一致；
+2. 最后交易日信号没有下一日时，pending 必须丢弃（不得顺延到窗口外）；
+3. 组合级信号（多标的同日调仓）的卖→买顺序与现金约束；
+4. 通过后再决定“替换 / 保留自研”，未拍板前 G1 分支不合并、不部署。
+
 ## 6. 决策模板（G1-3）
 
 ```text

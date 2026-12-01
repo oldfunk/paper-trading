@@ -61,7 +61,7 @@ G1 未拍板不写 G2 的撮合代码；G2 未观察不改默认成交行为。
 | ID | 状态 | 任务 | 交付/验收 |
 |---|---|---|---|
 | G1-1 | done | 回测数据适配可行性 | `PaperDataSource + RawDayBarStore` 多日回放成功；000858 11-03..11-27 产生成交/费用；不接生产 |
-| G1-2 | in_progress | 新旧回测对照 | **发现硬差异**：rqalpha 6.4.2 日线 `next_bar` 被强制为 `current_bar`（当根收盘），自研是 T+1 开盘；需先解决/记录语义 |
+| G1-2 | done | 新旧回测对照 | **已解决 T+1 语义差异**：rqalpha 6.4.2 日线 `next_bar` 被强制 `current_bar`；策略层 wrapper（`handle_bar` 只记信号 → 下一交易日 `open_auction` 下单）实测成交在 T+1 开盘（000858：11-03 close 75.55 → 11-04 open 75.54）。`tools/rqalpha_t1_probe.py` + 5.2 节记录；仍需 G1-3 边界用例与书面拍板 |
 | G1-3 | pending | 拍板：替换 / 保留 | 二选一必须书面：替换计划，或“保留自研回测”的立项偏差记录 + 理由 |
 | G1-4 | pending | 若替换：接线与门禁 | `engine backtest/optimize/research` 走新引擎；旧路径保留开关；parity 测试进 CI |
 | G1-5 | pending | 若不替换：补偏差记录 | `docs/founding-mandate` 增补：L1 回测自研的显式例外，不再含糊 |
