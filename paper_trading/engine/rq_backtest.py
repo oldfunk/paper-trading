@@ -267,7 +267,7 @@ class RqBacktester:
                 self.skipped.append({"day": day, "symbol": sym,
                                      "why": f"风控拒绝：{why}"})
                 continue
-            order = order_shares(obid, vol)
+            order = order_shares(obid, vol if it.side == "buy" else -vol)
             if order is None:
                 self.skipped.append({"day": day, "symbol": sym,
                                      "why": "框架拒单（order=None）"})
