@@ -93,7 +93,9 @@ curl -s http://127.0.0.1:8081/api/overview  | head -c 300   # prices_ready=true
 - 顺带修复：`release-gate.sh` 在未装 `pytest-timeout` 的环境不再 NO-GO；
   `test_security_t120` 在 POSIX 上补 `0600` fixture
 - 母项目 :8081：待母项目 `subtree pull v0.12.2` + 安装第 4 条 cron（子项目
-  不直接改母库）
+  不直接改母库）。母侧当前已有临时 `scripts/minute_sync_mother.sh`（12-01
+  09:59 创建），今天的分钟线已恢复；升级 v0.12.2 后二选一即可，**不要同时跑**
+  两套采集（会重复写 `minute_bars`）。
 
 ## 回滚
 
