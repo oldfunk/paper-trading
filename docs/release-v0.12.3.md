@@ -55,3 +55,16 @@
 - 代码回 `v0.12.2` 并重启 dashboard；
 - 或只把 `agent.summary_rework_attempts` 设为 0（保留校验日志，不改文案）；
 - 本版本未改账本，不需要数据回滚。
+
+## 发布结果（2026-12-01）
+
+- tag：`v0.12.3`（commit `0a84c75`）
+- Release：https://github.com/oldfunk/paper-trading/releases/tag/v0.12.3
+- 生产 `release-gate`（含全量 pytest）：**GO**
+  - 全量 **1130 passed / 13 skipped**；
+  - 钱类快照前后一致：cash 55,540.5552 / 持仓 4 / fills 49 / nav 41；
+  - `ops check` 0 红，`intraday=green`；`data contract` / `raw-coverage --gate`
+    / `qfq-check` / `m3 daily-check` 均 PASS；面板 5 接口 200；
+- 独立版 :8080：`0a84c75`，`paper_trading.__version__ = 0.12.3`；
+  `verify-instance.sh` **PASS**（版本、cron、分钟线、计划、三个面板接口）；
+- 母项目 :8081：仍 v0.12.1，升级单独立项（母项目 issue #13，二选一采集）。

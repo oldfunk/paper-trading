@@ -2023,6 +2023,15 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   自研保留：策略信号（规则/AI）、数据适配、账本审计、风控闸门。
   G1 分支未合并、未部署；G1-4 从 P0 开关/骨架开始。
 
+- [x] **T138 修复 issue #11：摘要一致性 + AI 返工**（2026-12-01）：
+  `summary_issues` 校验完成态买卖必须有“已成交”凭据，6 位代码逐只核对；
+  `finalize_summary` 不一致时让 AI 只重写摘要（默认 1 次），失败降级为
+  确定性摘要；`summary_meta` 写入 `ai:decide`/`agent_decisions.result` 审计；
+  只改文案，不回写 actions/orders/fills。配置 `agent.summary_rework_attempts`
+  三件套（默认 1，0=关闭）。验收：`tests/test_agent_summary_rework.py` 10 条；
+  全量 **1130 passed / 13 skipped**。发布 v0.12.3（tag `0a84c75`）；
+  生产 :8080 已部署，`verify-instance.sh` PASS。
+
 
 
 
