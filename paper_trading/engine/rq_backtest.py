@@ -63,6 +63,12 @@ class RqBacktester:
         self.rules = [r for r in (cfg.get("rules") or [])
                       if isinstance(r, dict) and r.get("enabled") is not False]
         self.rule_by_id = {str(r.get("id")): r for r in self.rules}
+        self.min_ticket = float(cfg.get("min_ticket_cny") or 0.0)
+        self.max_orders = int(cfg.get("max_orders_per_day") or 0) or 10 ** 9
+        self.max_turnover = (float(cfg.get("max_turnover_per_day") or 0.0)
+                             or float("inf"))
+        self.day_orders = 0
+        self.day_turnover = 0.0
 
         self.pending: list[tuple[str, object, str]] = []
         self.order_map: dict[str, tuple[str, object]] = {}
@@ -213,6 +219,8 @@ class RqBacktester:
         if self.fired_day != day:
             self.fired_day = day
             self.fired_today = set()
+            self.day_orders = 0
+            self.day_turnover = 0.0
         for rid, it, exec_day in list(self.pending):
             if exec_day != day:
                 continue
@@ -245,6 +253,10 @@ class RqBacktester:
             act = rule.get("action") or {}
             if it.side == "buy":
                 value = float(act.get("value") or 0) or 10000.0
+                if value < self.min_ticket:
+                    self.skipped.append({"day": day, "symbol": sym,
+                                         "why": "低于最小下单金额"})
+                    continue
                 vol = size_for_value(price, value)
                 if vol <= 0:
                     self.skipped.append({"day": day, "symbol": sym,
@@ -262,6 +274,11 @@ class RqBacktester:
                 vol = (vol // 100) * 100
                 if vol <= 0:
                     continue
+            if (self.day_orders >= self.max_orders
+                    or self.day_turnover >= self.max_turnover):
+                self.skipped.append({"day": day, "symbol": sym,
+                                     "why": "日内上限"})
+                continue
             why = self._risk_reject(context, it.side, sym, vol, price)
             if why:
                 self.skipped.append({"day": day, "symbol": sym,
@@ -275,6 +292,8 @@ class RqBacktester:
             oid = str(getattr(order, "order_id", ""))
             if oid:
                 self.order_map[oid] = (rid, it)
+            self.day_orders += 1
+            self.day_turnover += price * vol
             once = bool(rule.get("once", True))
             if once:
                 self.fired_today.add(rid)

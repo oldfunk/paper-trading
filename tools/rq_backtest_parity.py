@@ -104,7 +104,11 @@ def main() -> int:
     nav_diff = 0.0
     for a, b in zip(legacy.equity_curve, rq.equity_curve):
         nav_diff = max(nav_diff, abs(float(a["equity"]) - float(b["equity"])))
-    nav_tol = max(1.0, float(args.cash) * 0.0001)
+    # 固定滑点在集合竞价不叠加：价格差 ≤0.01 时，NAV 允许累积到
+    # “总成交股数 × 0.01”，否则 1100 股的单子会被 1 元容差误判。
+    slip_tol = sum(int(t.get("volume") or 0)
+                   for t in legacy.trades) * 0.01
+    nav_tol = max(1.0, float(args.cash) * 0.0001, slip_tol)
     out = {
         "ok": True,
         "symbol": args.symbol, "start": args.start, "end": args.end,
@@ -131,6 +135,7 @@ def main() -> int:
             "final_equity_abs": round(abs(legacy.final_equity - rq.final_equity), 2),
             "max_nav_abs": round(nav_diff, 2),
             "nav_tolerance": round(nav_tol, 2),
+            "slippage_tolerance": round(slip_tol, 2),
             "price_mismatch": price_mismatch,
             "trade_count_legacy": len(lt),
             "trade_count_rqalpha": len(rt),

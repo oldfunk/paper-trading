@@ -213,6 +213,11 @@ class Backtester:
         day_pos = {d: i for i, d in enumerate(days)}
 
         for day in days:
+            # 日内报单/成交上限必须**按日重置**（2026-12-01 P1 parity 发现：
+            # 旧实现只在外层初始化一次，阈值实际变成“整个回测累计上限”，
+            # 第 6 笔之后所有信号都被静默跳过）。
+            day_orders = 0
+            day_turnover = 0.0
             # px：当日真实收盘（没有就不成交）；px_last：沿用最近一次有效收盘（算市值用）
             # prev_px：**昨日及更早**的最后收盘（涨跌停判定；不能拿今日收盘判今日）
             px = {s: px_idx[s].get(day) for s in bars_by_sym}
