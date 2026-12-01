@@ -80,6 +80,12 @@ def load_config(path: str | Path = "config.yaml") -> dict[str, Any]:
     return {
         "raw": raw,
         "trading_config": tcfg,
+        "data": {
+            "daily_source": str((raw.get("data") or {}).get("daily_source")
+                                or "auto"),
+            "intraday_enabled": (raw.get("data") or {}).get(
+                "intraday_enabled", "auto"),
+        },
         "strategy": {
             "active": str(strategy.get("active", "general") or "general"),
             "short_window": int(strategy.get("short_window", 20)),

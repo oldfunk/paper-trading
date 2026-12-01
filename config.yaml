@@ -19,6 +19,9 @@ account:
 # mother= 只用母库日线（注意复权口径为后复权/不复权，见 docs/mother-interface.md）
 data:
   daily_source: auto
+  # 分时采集开关：auto=有 minute 心跳/存量即视为启用；true=显式启用；
+  # false=未启用（面板会提示“未启用分时采集”，不当作故障）。
+  intraday_enabled: auto
 
 trading:
   commission_rate: 0.00025
