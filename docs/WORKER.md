@@ -1998,6 +1998,17 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   验收：`tests/test_heartbeat.py`、`tests/test_ops_t126.py`、
   `tests/test_dashboard.py`；补丁发布 v0.12.1。
 
+- [x] **T136 修复 issue #9：第二实例无分时/盘中盈亏**（2026-12-01）：
+  `deploy/m3_minute_intraday.sh` 抽出 `PT_ROOT/PT_PY/PT_DATA_DB/PT_SYMBOLS`，
+  第二实例可直接复用；`deploy/install-instance-cron.sh` 增加第 4 条分钟 cron
+  （`MINUTE=1` 默认装，`MINUTE=0` 关；`--check` 缺行 exit 1）；
+  `data.intraday_enabled=auto/true/false`；`/api/intraday`、`/api/overview`
+  增加 `intraday_enabled`，区分“未启用分时采集（不是故障）”与“已启用但无数据”；
+  `ops check` 新增 `intraday`：未启用 `skip`、启用过期 `warn`（不判红）。
+  文档 `docs/second-instance.md`（四条 cron）、`docs/release-v0.12.2.md`。
+  验收：`tests/test_intraday_config_t136.py` 6 条 + `tests/test_ops_t126.py`
+  新增 3 条；全量 **1120 passed / 13 skipped**。
+
 
 
 

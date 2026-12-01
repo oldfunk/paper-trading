@@ -34,6 +34,7 @@
 | `release-v0.12.0.md` | v0.12.0 发布说明 |
 | `release-v0.12.0-checklist.md` | v0.12.0 发布检查单 |
 | `release-v0.12.1.md` | v0.12.1 补丁说明（issue #8 engine disabled 假红） |
+| `release-v0.12.2.md` | v0.12.2 补丁说明（issue #9 第二实例分时采集） |
 | `panel-information-architecture.md` | 面板信息架构与取舍（重要/可删/后置） |
 | `ui-iteration-20261119.md` | 面板 P0/P1/P2 的实现契约与变更记录 |
 | `architecture-map.md` | 模块依赖快照（2026-10-29 基线 + 11-24 复核计数） |
