@@ -50,14 +50,15 @@ def main() -> int:
     from paper_trading.utils.config import load_config
 
     db = DataDBManager(args.db)
-    bars = db.get_bars(args.symbol, limit=400)
-    bars = [b for b in bars
-            if args.start <= b.timestamp.date().isoformat() <= args.end]
-    if len(bars) < max(args.long + 2, 5):
-        _emit({"ok": False, "error": f"{args.symbol} 数据不足：{len(bars)} 根"})
+    bars_all = db.get_bars(args.symbol, limit=400)
+    bars_all = [b for b in bars_all
+                if b.timestamp.date().isoformat() <= args.end]
+    days = sorted({b.timestamp.date().isoformat() for b in bars_all
+                   if args.start <= b.timestamp.date().isoformat() <= args.end})
+    if len(days) < 2:
+        _emit({"ok": False, "error": f"{args.symbol} 区间数据不足：{len(days)} 天"})
         return 3
-    days = sorted({b.timestamp.date().isoformat() for b in bars})
-    bars_by_sym = {args.symbol: bars}
+    bars_by_sym = {args.symbol: bars_all}
 
     cfg = {
         "enabled": False, "universe": "list",
