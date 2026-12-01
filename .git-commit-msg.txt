@@ -1,0 +1,8 @@
+feat(agent): 摘要一致性校验 + AI 返工（issue #11）
+
+- summary_issues：完成态买入/卖出必须有“已成交”凭据；摘要带 6 位代码时逐只核对
+- finalize_summary：不一致时让 AI 只重写摘要（默认 1 次）；仍不一致/LLM 不可用
+  时降级为确定性摘要
+- 边界：只改文案，不回写 actions/orders/fills；result 增加 summary_meta 审计
+- agent.summary_rework_attempts 配置三件套接线（默认 1，0=关闭）
+- 测试：tests/test_agent_summary_rework.py 10 条；全量 1130 passed / 13 skipped

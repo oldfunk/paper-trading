@@ -91,6 +91,9 @@ agent:
   # 策略健康策略：off=不注入；advisory=只注入建议（默认）；enforce=demote 时拒绝
   # 新买入（卖出/持有不受影响）。enforce 是用户显式策略，不是框架默认。
   health_policy: advisory
+  # 决策摘要返工：摘要与最终动作不一致时，让 AI 只重写摘要（不改动作）；
+  # 0=关闭，默认 1 次，失败降级为确定性摘要并留痕。
+  summary_rework_attempts: 1
 
 # 规则引擎（盘中量化执行层；与 LLM 分工：引擎负责择时执行，LLM 负责选股与策略）
 engine:
