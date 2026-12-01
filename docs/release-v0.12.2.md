@@ -65,6 +65,8 @@ curl -s http://127.0.0.1:8081/api/overview  | head -c 300   # prices_ready=true
   存量分钟线自动识别、未启用/已启用但无数据的提示口径）。
 - `tests/test_ops_t126.py`：新增 3 项（未启用 → skip、启用但心跳过期 →
   warn、启用且正常 → green）。
+- `tests/test_security_t120.py`：fixture 在 POSIX 上补 `0600`，修复 Linux
+  `release-gate` 暴露的平台差异（Windows 只 warn，Linux 要求 0600）。
 - 全量测试：**1120 passed / 13 skipped**。
 
 ## 边界
