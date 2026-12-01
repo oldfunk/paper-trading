@@ -93,9 +93,18 @@ def main() -> int:
     rt = [_trade_key(t) for t in rq.trades]
     only_legacy = [k for k in lt if k not in set(rt)]
     only_rq = [k for k in rt if k not in set(lt)]
+    price_mismatch = []
+    for a, b in zip(legacy.trades, rq.trades):
+        if _trade_key(a) == _trade_key(b):
+            d = round(float(a["price"]) - float(b["price"]), 4)
+            if abs(d) > 0.0001:
+                price_mismatch.append({"key": _trade_key(a),
+                                       "legacy": a["price"],
+                                       "rqalpha": b["price"], "diff": d})
     nav_diff = 0.0
     for a, b in zip(legacy.equity_curve, rq.equity_curve):
         nav_diff = max(nav_diff, abs(float(a["equity"]) - float(b["equity"])))
+    nav_tol = max(1.0, float(args.cash) * 0.0001)
     out = {
         "ok": True,
         "symbol": args.symbol, "start": args.start, "end": args.end,
@@ -121,15 +130,20 @@ def main() -> int:
         "diff": {
             "final_equity_abs": round(abs(legacy.final_equity - rq.final_equity), 2),
             "max_nav_abs": round(nav_diff, 2),
+            "nav_tolerance": round(nav_tol, 2),
+            "price_mismatch": price_mismatch,
             "trade_count_legacy": len(lt),
             "trade_count_rqalpha": len(rt),
             "only_legacy": only_legacy,
             "only_rqalpha": only_rq,
+            "explained": ("rqalpha 集合竞价成交价=open，不再叠加固定滑点；"
+                          "legacy 在 open 上 ±0.01。价格差 ≤0.01 视为已解释"),
         },
     }
     _emit(out)
     ok = (len(only_legacy) == 0 and len(only_rq) == 0
-          and out["diff"]["max_nav_abs"] <= 1.0)
+          and nav_diff <= nav_tol
+          and all(abs(x["diff"]) <= 0.0101 for x in price_mismatch))
     return 0 if ok else 1
 
 
