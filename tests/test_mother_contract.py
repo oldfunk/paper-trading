@@ -568,3 +568,24 @@ def test_real_mother_contract_if_present():
                     loc.close()
     finally:
         conn.close()
+
+def test_daily_bars_partial_qfq_does_not_mix_columns(tmp_path):
+    """一条序列只能用一个复权列：部分 close_qfq 不能和 close_adj 混用。"""
+    sd = tmp_path / "sd"
+    (sd / "data" / "db").mkdir(parents=True, exist_ok=True)
+    db = sd / "data" / "db" / "stock_dashboard.db"
+    c = sqlite3.connect(db)
+    c.execute("""CREATE TABLE kline_daily (
+        code TEXT, trade_date TEXT, open REAL, high REAL, low REAL,
+        close REAL, volume REAL, amount REAL, close_adj REAL, close_qfq REAL)""")
+    c.execute("INSERT INTO kline_daily VALUES "
+              "('600519','%s',10,11,9,10,100,1000,200,NULL)" % D_LATEST)
+    c.execute("INSERT INTO kline_daily VALUES "
+              "('600519','%s',9,10,8,9,100,900,NULL,NULL)" % D_PREV)
+    c.commit()
+    c.close()
+    out = mother.daily_bars(["600519"], days=5, local_bars=None, mother=sd)
+    bars = out["600519"]["bars"]
+    assert out["600519"]["adj"] == "qfq"
+    assert [b["close"] for b in bars] == [10, 9]
+    assert all(b["adj_factor"] == 1.0 for b in bars)

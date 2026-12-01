@@ -2073,6 +2073,13 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 发布 **v0.12.7**（tag `b8b17b6`）；:8080 已部署。
   - 验收：全量 **1139 passed / 13 skipped**。
 
+- [x] **T142 母库日线部分 qfq/hfq 混序列修复**（2026-12-01）：
+  - `close_qfq or close_adj or close` 逐行混用，在 `close_qfq` 部分 NULL
+    时会把 qfq/hfq 拼成一条序列，且 `adj` 标签按首行误标；
+  - 改为整条序列选一列（全 qfq→qfq；全 adj→hfq；否则 close），
+    OHLC 按同列比例缩放，`adj`/`adj_factor` 一致；
+  - 新增 partial-qfq 测试；发布 v0.12.8；全量 **1140 passed / 13 skipped**。
+
 
 
 
