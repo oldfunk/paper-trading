@@ -159,7 +159,9 @@ def build_status(bridge, *, backup_dir: Optional[str] = None,
                                  "未启用分时采集（data.intraday_enabled=false/auto 未检出）；不是故障",
                                  "需要分时：MINUTE=1 安装分钟 cron"))
         else:
-            mc = (hp.get("checks") or {}).get("minute") or {}
+            mc = (hb.probe(thresholds={"minute": hb.MINUTE_THRESHOLD},
+                           now=now, engine_enabled=False)
+                  .get("checks") or {}).get("minute") or {}
             if mc.get("state") == "not-due":
                 checks.append(_check("intraday", "分时采集", "green",
                                      "已启用（当前非采集时段）"))
