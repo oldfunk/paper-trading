@@ -19,6 +19,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from paper_trading.utils.config import load_config
+
 PAGE = r"""<!doctype html>
 <html lang="zh-CN" data-theme="light" data-color-scheme="cn">
 <head>
@@ -1932,6 +1934,46 @@ _ALLOC_CACHE: dict = {"ts": 0.0, "data": None}
 _OPS_CACHE: dict = {"ts": 0.0, "data": None}
 
 
+def _intraday_enabled(data_db=None) -> bool:
+    """分时采集是否启用：显式 true/false，auto 时看 minute 心跳/存量。"""
+    try:
+        raw = load_config().get("raw") or {}
+        val = (raw.get("data") or {}).get("intraday_enabled", "auto")
+    except Exception:                       # noqa: BLE001 - 配置坏按 auto 探测
+        val = "auto"
+    if isinstance(val, bool):
+        return val
+    s = str(val).strip().lower()
+    if s in ("false", "0", "off", "no", "disabled"):
+        return False
+    if s in ("true", "1", "on", "yes", "enabled"):
+        return True
+    # auto：有 minute 心跳或本地已有分钟线，就认为启用
+    from paper_trading.utils import heartbeat as hb
+
+    try:
+        if hb.age("minute") is not None:
+            return True
+    except Exception:                       # noqa: BLE001
+        pass
+    p = getattr(data_db, "db_path", None) or getattr(data_db, "path", None)
+    if not p and isinstance(data_db, (str, Path)):
+        p = data_db
+    if p:
+        try:
+            conn = _ro(str(p))
+            try:
+                row = conn.execute(
+                    "SELECT MAX(substr(ts,1,10)) FROM minute_bars").fetchone()
+            finally:
+                conn.close()
+            if row and row[0]:
+                return True
+        except sqlite3.Error:
+            pass
+    return False
+
+
 def _health_payload() -> dict:
     """看门狗状态：engine.enabled=false 时 engine 不参与健康判定。"""
     from paper_trading.engine.config import load_engine_config
@@ -2138,7 +2180,8 @@ def _fifo_realized(fills: list[dict]) -> dict:
     }
 
 
-def _intraday_payload(account_db: str, data_db, day: str | None = None) -> dict:
+def _intraday_payload(account_db: str, data_db, day: str | None = None,
+                      *, enabled: bool | None = None) -> dict:
     """当日分时权益（按成交时间线 + 分钟线重建）。
 
     口径：从**当前账本**反推目标日开盘（先反推目标日之后的成交，再反推当日
@@ -2149,6 +2192,8 @@ def _intraday_payload(account_db: str, data_db, day: str | None = None) -> dict:
     explicit = day is not None
     day = str(day or date.today().isoformat())[:10]
     requested = day
+    if enabled is None:
+        enabled = _intraday_enabled(data_db)
     conn = _ro(account_db)
     try:
         cash = float(conn.execute("SELECT cash FROM account LIMIT 1").fetchone()[0])
@@ -2238,13 +2283,17 @@ def _intraday_payload(account_db: str, data_db, day: str | None = None) -> dict:
             except sqlite3.Error:
                 latest = None
             if latest and latest < day:
-                out = _intraday_payload(account_db, data_db, latest)
+                out = _intraday_payload(account_db, data_db, latest,
+                                        enabled=enabled)
                 out["fallback"] = True
                 out["requested_date"] = day
                 return out
+        note = ("未启用分时采集（data.intraday_enabled=false/auto 未检出）；"
+                "这不是交易故障" if not enabled else
+                "已启用分时采集，但今日无分钟线（非交易日/采集未到）；分时不可用")
         return {"date": day, "available": False, "series": [],
-                "fills": len(day_fills),
-                "note": "当日无分钟线（非交易日/采集未到）；分时不可用"}
+                "fills": len(day_fills), "intraday_enabled": bool(enabled),
+                "note": note}
 
     stamps = sorted(bars)
     first_px = dict(bars[stamps[0]])
@@ -2278,6 +2327,7 @@ def _intraday_payload(account_db: str, data_db, day: str | None = None) -> dict:
           and all(v >= 0 for v in cur_pos.values()) and start_cash >= 0)
     return {"date": day, "available": True, "series": series,
             "fills": len(day_fills), "reconstruction_ok": bool(ok),
+            "intraday_enabled": bool(enabled),
             "start": {"cash": round(start_cash, 4),
                       "positions": {k: v for k, v in start_pos.items() if v}},
             "note": "按当前账本反推当日开盘；分钟线估值，非逐笔撮合"}
@@ -2556,6 +2606,7 @@ def _overview_payload(bridge) -> dict:
         "plan": plan,
         "quote_asof": quote_asof,
         "prices_ready": prices_ready,
+        "intraday_enabled": _intraday_enabled(getattr(bridge, "data_db", None)),
         "health": {"healthy": health.get("healthy"),
                    "alerts": health.get("alerts") or [],
                    "checked_at": health.get("checked_at"),
@@ -2876,7 +2927,8 @@ class Handler(BaseHTTPRequestHandler):
                 q = parse_qs(u.query)
                 day = (q.get("date") or [None])[0]
                 self._json({"ok": True, "data": _intraday_payload(
-                    self.account_db, self.data_db, day)})
+                    self.account_db, self.data_db, day,
+                    enabled=_intraday_enabled(self.data_db))})
             elif u.path == "/api/overview":
                 # 今日计数 / 健康 / 体检摘要：一次请求供"今日/系统"卡
                 self._json({"ok": True, "data": _overview_payload(self._bridge())})

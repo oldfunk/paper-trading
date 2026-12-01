@@ -121,6 +121,65 @@ def build_status(bridge, *, backup_dir: Optional[str] = None,
         checks.append(_check("qfq", "前复权锚点/源切换", "skip",
                              "已按参数跳过"))
 
+    # 3c) 分时采集：未启用只标 skip，不判红；启用但心跳过期才 warn
+    try:
+        from paper_trading.utils.config import load_config
+
+        raw = (load_config(getattr(bridge, "config_path", "config.yaml"))
+               .get("raw") or {})
+        val = (raw.get("data") or {}).get("intraday_enabled", "auto")
+        if isinstance(val, bool):
+            enabled = val
+        else:
+            s = str(val).strip().lower()
+            if s in ("false", "0", "off", "no", "disabled"):
+                enabled = False
+            elif s in ("true", "1", "on", "yes", "enabled"):
+                enabled = True
+            else:
+                enabled = hb.age("minute") is not None
+                if not enabled:
+                    p = getattr(getattr(bridge, "data_db", None), "db_path", None)
+                    if p:
+                        import sqlite3
+
+                        try:
+                            conn = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+                            try:
+                                row = conn.execute(
+                                    "SELECT MAX(substr(ts,1,10)) FROM minute_bars"
+                                ).fetchone()
+                            finally:
+                                conn.close()
+                            enabled = bool(row and row[0])
+                        except sqlite3.Error:
+                            pass
+        if not enabled:
+            checks.append(_check("intraday", "分时采集", "skip",
+                                 "未启用分时采集（data.intraday_enabled=false/auto 未检出）；不是故障",
+                                 "需要分时：MINUTE=1 安装分钟 cron"))
+        else:
+            mc = (hb.probe(thresholds={"minute": hb.MINUTE_THRESHOLD},
+                           now=now, engine_enabled=False)
+                  .get("checks") or {}).get("minute") or {}
+            if mc.get("state") == "not-due":
+                checks.append(_check("intraday", "分时采集", "green",
+                                     "已启用（当前非采集时段）"))
+            elif mc.get("ok"):
+                checks.append(_check("intraday", "分时采集", "green",
+                                     "已启用，心跳正常"))
+            else:
+                age = mc.get("age_sec")
+                checks.append(_check(
+                    "intraday", "分时采集", "warn",
+                    ("已启用但未见到 minute 心跳" if age is None else
+                     f"minute 心跳 {int(age)}s 前，阈值 {int(hb.MINUTE_THRESHOLD)}s"),
+                    "检查 m3_minute_intraday.sh / cron 与日志"))
+    except Exception as exc:                # noqa: BLE001
+        checks.append(_check("intraday", "分时采集", "warn",
+                             f"检查失败：{type(exc).__name__}: {exc}",
+                             "手动检查 minute cron"))
+
     # 4) 熔断态（只读；不锚定日亏基线）
     try:
         st = bridge.get_status()

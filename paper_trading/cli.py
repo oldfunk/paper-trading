@@ -317,6 +317,8 @@ class TradingBridge:
             news_limit=max(0, int(agent_kwargs.get("news_limit", 12))),
             news_timeout_sec=float(agent_kwargs.get("news_timeout_sec", 15.0)),
             health_policy=str(agent_kwargs.get("health_policy", "advisory")),
+            summary_rework_attempts=max(
+                0, int(agent_kwargs.get("summary_rework_attempts", 1))),
             context_budget=max(1000, int(agent_kwargs.get("context_budget", 8000))),
         )
 

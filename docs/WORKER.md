@@ -1998,19 +1998,39 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   验收：`tests/test_heartbeat.py`、`tests/test_ops_t126.py`、
   `tests/test_dashboard.py`；补丁发布 v0.12.1。
 
-- [x] **T135 G1 rqalpha 回测探针**（2026-11-30，G1-2 收口 12-01）：
-  `tools/rqalpha_backtest_probe.py` 用 `PaperDataSource + RawDayBarStore` 跑
-  多日回测成功（19 个事件日、000858 100 股 @75.55、佣金/过户费正确）；
-  **发现硬差异**：rqalpha 6.4.2 日线 `matching_type=next_bar` 在
-  `mod.py:59-62` 被强制改成 `current_bar`（当根收盘），而自研回测是
-  T 收盘→T+1 开盘。
-  **G1-2 已解决（不改框架）**：`tools/rqalpha_t1_probe.py` 验证
-  `handle_bar` 只记信号、下一交易日 `open_auction` 下单；rqalpha 在 BAR 事件
-  按 `open_auction=True` 撮合，成交价取日线 `open`。实测 000858：
-  信号 11-03 close 75.55 → 11-04 开盘 75.54 成交；immediate 对照仍为
-  11-03 15:00 @75.55。文档 `docs/rqalpha-backtest-parity.md` 5.2。
-  **未接生产**；G1-3 仍需边界用例（涨停/跌停/停牌、最后交易日 pending、
-  卖→买顺序）与书面拍板“替换/保留”。G1 分支不合并、不部署。
+- [x] **T136 修复 issue #9：第二实例无分时/盘中盈亏**（2026-12-01）：
+  `deploy/m3_minute_intraday.sh` 抽出 `PT_ROOT/PT_PY/PT_DATA_DB/PT_SYMBOLS`，
+  第二实例可直接复用；`deploy/install-instance-cron.sh` 增加第 4 条分钟 cron
+  （`MINUTE=1` 默认装，`MINUTE=0` 关；`--check` 缺行 exit 1）；
+  `data.intraday_enabled=auto/true/false`；`/api/intraday`、`/api/overview`
+  增加 `intraday_enabled`，区分“未启用分时采集（不是故障）”与“已启用但无数据”；
+  `ops check` 新增 `intraday`：未启用 `skip`、启用过期 `warn`（不判红）。
+  文档 `docs/second-instance.md`（四条 cron）、`docs/release-v0.12.2.md`。
+  验收：`tests/test_intraday_config_t136.py` 6 条 + `tests/test_ops_t126.py`
+  新增 3 条；全量 **1120 passed / 13 skipped**。
+  发布：tag `v0.12.2`（`752d0d3`）+ GitHub Release；生产 :8080 已部署
+  （`release-gate` GO，钱类快照未变，`ops intraday=green`）；母项目待
+  `subtree pull v0.12.2` + 第 4 条 cron。附带修复 `release-gate.sh`
+  （未装 pytest-timeout 不再 NO-GO）与 POSIX secrets fixture `0600`。
+
+- [x] **T137 G1-2/G1-3：T+1 开盘可行性 + 引擎迁移拍板**（2026-12-01）：
+  `tools/rqalpha_t1_probe.py` 验证 `handle_bar` 只记信号、下一交易日
+  `open_auction` 下单；rqalpha 在 BAR 事件按 `open_auction=True` 撮合，
+  成交价取日线 `open`。实测 000858：信号 11-03 close 75.55 → 11-04
+  开盘 75.54 成交；immediate 对照仍为 11-03 15:00 @75.55。
+  **用户决定（G1-3）：替换自研 L1 撮合/回测 → rqalpha**，不再把自研
+  `Backtester` 当主引擎；路线 `docs/engine-migration-rqalpha.md`（P0–P6）。
+  自研保留：策略信号（规则/AI）、数据适配、账本审计、风控闸门。
+  G1 分支未合并、未部署；G1-4 从 P0 开关/骨架开始。
+
+- [x] **T138 修复 issue #11：摘要一致性 + AI 返工**（2026-12-01）：
+  `summary_issues` 校验完成态买卖必须有“已成交”凭据，6 位代码逐只核对；
+  `finalize_summary` 不一致时让 AI 只重写摘要（默认 1 次），失败降级为
+  确定性摘要；`summary_meta` 写入 `ai:decide`/`agent_decisions.result` 审计；
+  只改文案，不回写 actions/orders/fills。配置 `agent.summary_rework_attempts`
+  三件套（默认 1，0=关闭）。验收：`tests/test_agent_summary_rework.py` 10 条；
+  全量 **1130 passed / 13 skipped**。发布 v0.12.3（tag `0a84c75`）；
+  生产 :8080 已部署，`verify-instance.sh` PASS。
 
 
 
