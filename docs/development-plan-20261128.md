@@ -63,7 +63,7 @@ G1 未拍板不写 G2 的撮合代码；G2 未观察不改默认成交行为。
 | G1-1 | done | 回测数据适配可行性 | `PaperDataSource + RawDayBarStore` 多日回放成功；000858 11-03..11-27 产生成交/费用；不接生产 |
 | G1-2 | done | 新旧回测对照（T+1 语义） | 已解决：rqalpha 6.4.2 日线 `next_bar` 被强制 `current_bar`；策略层 `handle_bar` 只记信号 → 下一交易日 `open_auction` 下单，实测 000858 11-03 close 75.55 → 11-04 open 75.54。见 `docs/rqalpha-backtest-parity.md` 5.2 |
 | G1-3 | done | 拍板：替换 / 保留 | **2026-12-01 用户决定：替换自研 L1 撮合/回测 → rqalpha**；路线见 `docs/engine-migration-rqalpha.md`（P0–P6） |
-| G1-4 | in_progress | 替换：接线与门禁 | 按 `engine-migration-rqalpha.md`：P0 开关/骨架 → P1 单标的 parity → P2 组合 parity → P3 优化/研究 → P4 影子 → P5 切换；旧路径保留开关 |
+| G1-4 | in_progress | 替换：接线与门禁 | **P0 done / P1 done（7/7 单标的）/ P2 partial（组合通过，边界待补）/ P3 done（日线网格 top5 一致）**；下一步 P4 生产影子，连续 5 个交易日零未解释差异后 P5 切默认 |
 | G1-5 | n/a | 若不替换：补偏差记录 | 已选择替换，本条不适用；`docs/founding-mandate.md` 的 L1 偏差随迁移关闭 |
 
 **验收硬条件**：G1-3 已书面决定“替换”；G1-4 的 P1/P2 parity 未过不得切默认；

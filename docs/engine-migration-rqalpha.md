@@ -81,6 +81,25 @@ T+1 已由 G1-2 验证：`open_auction` 下单在 BAR 事件按 `open_auction=Tr
 > 日期是目标，不是承诺；**parity 不达标就顺延，但必须留下数字和归因**，
 > 不允许“先切了再说”。
 
+## 4.1 进度（2026-12-01）
+
+| 阶段 | 状态 | 证据 |
+|---|---|---|
+| P0 开关与骨架 | **done** | `engine.backtest_engine=legacy\|rqalpha`（默认 legacy）；CLI 路由；`paper_trading/engine/rq_backtest.py` |
+| P1 单标的 parity | **done** | 7 标的 raw/raw 全部通过（成交日期/方向/股数一致，费用一致，NAV 差在滑点容差内）。详见 `rqalpha-backtest-parity.md` 5.3 |
+| P2 组合 parity | **partial** | 5 标的/35k 现金约束通过（10 笔一致，NAV 差 74.99 ≤ 75）；涨跌停/停牌/公司行为边界待补 |
+| P3 优化/研究接线 | **done（日线）** | `grid_search(engine="rqalpha")` top5 排序/参数与 legacy 完全一致；日内网格仍 fail-closed 到 P2 |
+| P4 生产影子 | **next** | 每日只读影子，连续 5 个交易日零未解释差异 |
+| P5 默认切换 | 待 P4 | 默认改 `rqalpha`，保留 legacy 回滚 |
+| P6 清理 | 待 P5 | 旧 `Backtester` 归档 |
+
+**P1 附带修复**：自研 `Backtester` 的 `day_orders/day_turnover` 原来只在
+外层初始化一次，阈值实际是“整个回测累计上限”，第 6 笔后静默不交易；
+P1 parity 发现并改为按日重置（`tests/test_backtest_daily_cap.py`）。
+
+**已知数据口径差异**：`603998` 2026-11-11 qfq 10.10 vs raw 10.20（0.09），
+属于复权源差异，P1/P2 用 `--source raw` 隔离；P2/P3 必须统一回测复权序列。
+
 ## 5. Parity 口径与用例
 
 ### 5.1 判定

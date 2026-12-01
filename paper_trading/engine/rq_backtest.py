@@ -337,7 +337,9 @@ class RqBacktester:
             raise NotImplementedError(
                 "rqalpha 回测适配器 P1 只支持日线规则；日内规则见 P2")
         try:
-            from rqalpha import run_func
+            from rqalpha import run_func, set_log_level
+
+            set_log_level("error")
         except ImportError as exc:
             raise RuntimeError(f"rqalpha 不可用：{exc}") from exc
 

@@ -2032,6 +2032,19 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   全量 **1130 passed / 13 skipped**。发布 v0.12.3（tag `0a84c75`）；
   生产 :8080 已部署，`verify-instance.sh` PASS。
 
+- [x] **T139 引擎迁移 P0–P3：rqalpha 回测适配与 parity**（2026-12-01）：
+  - `paper_trading/engine/rq_backtest.py`：自研 `engine.rules` 产信号，T 收盘
+    pending → 次日 `open_auction` 下单；撮合/费用/持仓/T+1 交给 rqalpha；
+  - `engine.backtest_engine=legacy|rqalpha`（默认 legacy），CLI backtest 路由；
+  - `optimize/walk_forward` 接 rqalpha（日线），日内网格 fail-closed；
+  - `tools/rq_backtest_parity.py`：单标的/组合对照；
+  - **P1 7/7 单标的通过**；**P2 5 标的/35k 组合通过**；**P3 网格 top5 排序/参数一致**；
+  - 发现并修自研 `Backtester` 日上限累计 bug（改为按日重置）；
+  - 已知数据差异：603998 11-11 qfq 10.10 vs raw 10.20，P2 复权口径待统一；
+  - 验收：全量 **1132 passed / 13 skipped**；G1 分支未合并、未部署。
+
+
+
 
 
 
