@@ -25,12 +25,66 @@ def _check(cid: str, name: str, status: str, detail: str,
             "detail": detail, "fix": fix}
 
 
+def _plan_action_symbols(bridge) -> set[str]:
+    """最新计划里真正 buy/sell 的标的（持仓之外的有效交易宇宙）。
+
+    为什么不是整张 stock_pool：母方案实例用 `--pool-from screening`，本地
+    config stock_pool 可能长期不喂 raw；拿它做行情红灯等于把“没用的池子”
+    当成交易故障。计划里 buy/sell 的标的才是明天开盘会被执行/拒单的。
+    """
+    try:
+        p = getattr(getattr(bridge, "broker", None), "db_path", None)
+        if not p:
+            return set()
+        import sqlite3
+
+        conn = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+        try:
+            row = conn.execute(
+                "SELECT plan_json FROM agent_plans ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        finally:
+            conn.close()
+        if not row or not row[0]:
+            return set()
+        obj = json.loads(row[0])
+        out = set()
+        for a in obj.get("actions") or []:
+            if not isinstance(a, dict):
+                continue
+            if str(a.get("action", "")).lower() not in ("buy", "sell"):
+                continue
+            s = str(a.get("symbol") or "")
+            if s:
+                out.add(s)
+        return out
+    except Exception:                       # noqa: BLE001 - 巡检不因计划坏失败
+        return set()
+
+
 def _symbols(bridge) -> list[str]:
-    syms = {str(s) for s in (getattr(bridge, "stock_pool", None) or []) if s}
+    """巡检/行情闸的有效宇宙：持仓 ∪ 最新计划买卖 ∪ 已启用引擎规则。
+
+    没有计划、没有持仓、引擎也没开时，才回退到 config stock_pool（fail-closed）。
+    """
+    syms: set[str] = set()
     try:
         syms |= {p.symbol for p in bridge.broker.get_all_positions()}
     except Exception:                       # noqa: BLE001
         pass
+    syms |= _plan_action_symbols(bridge)
+    try:
+        from paper_trading.engine.config import load_engine_config
+
+        eng = load_engine_config(getattr(bridge, "config_path", "config.yaml"))
+        if bool(eng.get("enabled")):
+            for r in eng.get("rules") or []:
+                syms |= {str(s) for s in (r.get("symbols")
+                                          or [r.get("symbol")] or []) if s}
+    except Exception:                       # noqa: BLE001
+        pass
+    if not syms:
+        syms |= {str(s) for s in (getattr(bridge, "stock_pool", None) or []) if s}
     return sorted(syms)
 
 

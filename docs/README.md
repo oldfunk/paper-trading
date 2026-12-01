@@ -38,6 +38,7 @@
 | `release-v0.12.2.md` | v0.12.2 补丁说明（issue #9 第二实例分时采集） |
 | `release-v0.12.3.md` | v0.12.3 补丁说明（issue #11 摘要一致性 + AI 返工） |
 | `release-v0.12.4.md` | v0.12.4 功能说明（引擎迁移 P0–P4） |
+| `release-v0.12.5.md` | v0.12.5 补丁说明（第二实例 ops 行情闸有效宇宙） |
 | `panel-information-architecture.md` | 面板信息架构与取舍（重要/可删/后置） |
 | `ui-iteration-20261119.md` | 面板 P0/P1/P2 的实现契约与变更记录 |
 | `architecture-map.md` | 模块依赖快照（2026-10-29 基线 + 11-24 复核计数） |

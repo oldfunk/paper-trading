@@ -9,8 +9,8 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v0.12.4**（2026-12-01；引擎迁移 P0–P4；默认仍 legacy；tag/Release，:8080 已部署） |
-| 测试 | **1132 passed / 13 skipped** |
+| 版本 | **v0.12.5**（2026-12-01 补丁；ops 有效宇宙；tag/Release，:8080 待部署） |
+| 测试 | **1136 passed / 13 skipped** |
 | 独立版 | `:8080` active，0 红 / 1 黄（qfq），v0.12.2 |
 | 母项目 | `:8081` vendor v0.12.1（待升 v0.12.2 + 第 4 条 cron），0 红 / 1 黄（qfq） |
 | 发布门禁 | `deploy/release-gate.sh` 可 GO/NO-GO |
