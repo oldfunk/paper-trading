@@ -59,3 +59,18 @@ engine 关闭且 legacy 时传 `raw_gate=false`，该项标 `skip`（M3 raw 闸�
 ## 回滚
 
 - 回 `v0.12.6` 并重启 dashboard；OHLC/回测源恢复旧口径。
+
+## 发布结果（2026-12-01）
+
+- tag：`v0.12.7`（commit `b8b17b6`）
+- Release：https://github.com/oldfunk/paper-trading/releases/tag/v0.12.7
+- 生产 `release-gate`：**GO**；全量 **1139 passed / 13 skipped**；
+  `:8080` 部署 `0.12.7`；
+- 用 v0.12.7 代码对 `:8081` 只读跑：
+  - `ops check`：`ok=True`、`quote=green（2 只，daily_source=auto）`、
+    `qfq=warn`；
+  - `m3 daily-check`：**0 红**、1 黄（NAV 窗口未过）、10 skip
+    （`raw_gate` 明确标“M3 raw 闸不适用”）；
+- `bridge.get_bars("603998")` 2026-11-11：open 10.0986 / close 10.0087，
+  与本地 qfq 10.10/10.01 一致；
+- 母库数据请求：issue #14（adjusted OHLC / market_index / sector）。

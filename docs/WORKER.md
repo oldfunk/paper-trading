@@ -2060,6 +2060,19 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 验收：全量 **1139 passed / 13 skipped**；新增
     `tests/test_ops_effective_universe.py` 7 条。
 
+- [x] **T141 母库接口“定位/口径”审计与修复**（2026-12-01）：
+  - `mother.daily_bars` 只替换 close，open/high/low 仍 raw → 混合 bar；
+    改为按 `adj_close/raw_close` 同步缩放 OHLC + `adj_factor`；
+    603998 11-11 auto bar 10.0986/10.0087 与本地 qfq 10.10/10.01 一致；
+  - 面板回测/网格、`strategy research`、legacy `engine backtest/optimize`
+    改走 `bridge.get_bars`（`data.daily_source`），与执行/AI 同源；
+  - `m3 daily-check` 在 engine 关闭+legacy 时 `raw_gate` 标 skip；
+    :8081 用 v0.12.7 代码只读跑：0 红 / 1 黄（NAV 窗口）/ 10 skip；
+  - 母库数据请求 issue #14：adjusted OHLC/adj_factor、`market_index`
+    停在 2026-07-03、`sector` NULL 280/5527；
+  - 发布 **v0.12.7**（tag `b8b17b6`）；:8080 已部署。
+  - 验收：全量 **1139 passed / 13 skipped**。
+
 
 
 
