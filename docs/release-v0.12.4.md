@@ -55,6 +55,22 @@
 - 代码：回 `v0.12.3` 并重启 dashboard；
 - 本版本未改交易/账本路径，不需要数据回滚。
 
+## 发布结果（2026-12-01）
+
+- tag：`v0.12.4`（commit `3f8458d`）
+- Release：https://github.com/oldfunk/paper-trading/releases/tag/v0.12.4
+- 生产 `release-gate`（含全量 pytest）：**GO**
+  - 全量 **1132 passed / 13 skipped**；
+  - 钱类快照前后一致：cash 55,540.5552 / 持仓 4 / fills 49 / nav 41；
+  - `ops check` 0 红，`intraday=green`；面板 5 接口 200；
+- 独立版 :8080：`3f8458d`，`paper_trading.__version__ = 0.12.4`；
+  `verify-instance.sh` **PASS**；
+- **P4 影子已上 cron**：`10 21 * * 1-5` 跑 `tools/rq_shadow.py`，
+  首份报告 `var/shadow/rqalpha-20261201-142922.json`：`ok=true`，
+  7 标的/60 日、3 笔一致、NAV 差 3.99 ≤ 10、费用一致；
+- 默认 `engine.backtest_engine=legacy`，未切换；P5 需连续 5 个交易日
+  影子零未解释差异后另行拍板。
+
 ## 边界
 
 - 本版本**不**把默认回测切到 rqalpha；P5 需 P4 连续 5 个交易日零未解释差异后另行拍板；
