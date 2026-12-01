@@ -433,17 +433,42 @@ def daily_bars(codes: Iterable[str], days: int = 250,
                 except Exception:           # noqa: BLE001 - 单只失败不影响其他
                     rows = []
                 if rows:
-                    def _close(r):
+                    def _pick_close(r):
                         return (r.get("close_qfq") or r.get("close_adj")
                                 or r["close"])
 
-                    bars = [{
-                        "date": _as_date(r["trade_date"]),
-                        "open": r["open"], "high": r["high"],
-                        "low": r["low"], "close": _close(r),
-                        "volume": r["volume"],
-                        "amount": r.get("amount"),
-                    } for r in rows]
+                    def _adj_factor(r):
+                        # OHLC 必须同口径：母库的 open/high/low 是原始价，
+                        # close_qfq/close_adj 是复权价。只换 close 会得到
+                        # “raw open + qfq close”的混合 bar（回测 T+1 开盘价
+                        # 会错，2026-12-01 603998 实测差 0.09）。
+                        try:
+                            raw = float(r.get("close") or 0)
+                            adj = float(_pick_close(r) or 0)
+                        except (TypeError, ValueError):
+                            return 1.0
+                        return (adj / raw) if raw > 0 and adj > 0 else 1.0
+
+                    def _scaled(v, factor):
+                        try:
+                            return float(v) * factor
+                        except (TypeError, ValueError):
+                            return v
+
+                    def _bar(r):
+                        f = _adj_factor(r)
+                        return {
+                            "date": _as_date(r["trade_date"]),
+                            "open": _scaled(r["open"], f),
+                            "high": _scaled(r["high"], f),
+                            "low": _scaled(r["low"], f),
+                            "close": _pick_close(r),
+                            "volume": r["volume"],
+                            "amount": r.get("amount"),
+                            "adj_factor": round(f, 8),
+                        }
+
+                    bars = [_bar(r) for r in rows]
                     source = mother_source("kline_daily")
                     asof = _as_date(rows[0]["trade_date"])
                     r0 = rows[0]

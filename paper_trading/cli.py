@@ -2779,8 +2779,11 @@ def main() -> None:
             today = args.today or _date.today().isoformat()
             syms, note, _, _ = _resolve_syms(bridge, args)
             hb_path = getattr(args, "heartbeat", None) or None
-            executor = _ld.executor_from_config(
-                load_engine_config(getattr(bridge, "config_path", None)))
+            _engine_cfg = load_engine_config(
+                getattr(bridge, "config_path", None))
+            executor = _ld.executor_from_config(_engine_cfg)
+            raw_gate = (bool(_engine_cfg.get("enabled"))
+                        or executor == "rqalpha")
             if m3_cmd == "daily-check":
                 from paper_trading.utils import daily_check as _dc
 
@@ -2796,7 +2799,7 @@ def main() -> None:
                     today=today, cfg=bridge.broker.config, days=args.days,
                     heartbeat_path=(_PP(hb_path) if hb_path else None),
                     executor=executor, state_dir=state_dir,
-                    work_expected=(expect == "yes"))
+                    work_expected=(expect == "yes"), raw_gate=raw_gate)
                 res["pool_source"] = note
                 res["state_dir"] = state_dir
                 if getattr(args, "json", False):
@@ -2812,7 +2815,7 @@ def main() -> None:
                                  symbols=syms, today=today,
                                  cfg=bridge.broker.config, days=args.days,
                                  heartbeat_path=(_PP(hb_path) if hb_path else None),
-                                 executor=executor)
+                                 executor=executor, raw_gate=raw_gate)
             res["pool_source"] = note
             if getattr(args, "money_only", False):
                 res["items"] = [i for i in res["items"] if i["money"]]
@@ -3338,7 +3341,9 @@ def main() -> None:
                     if engine_name == "rqalpha":
                         bars = bridge.data_db.get_raw_bars(s, limit=days_n + 10)
                     else:
-                        bars = bridge.data_db.get_bars(s, limit=days_n + 10)
+                        bars = (bridge.get_bars(s, limit=days_n + 10)
+                                if hasattr(bridge, "get_bars")
+                                else bridge.data_db.get_bars(s, limit=days_n + 10))
                     if bars:
                         bars_by_sym[s] = bars
                         all_days.update(b.timestamp.date().isoformat() for b in bars)
@@ -3399,10 +3404,18 @@ def main() -> None:
             if not syms:
                 emit(None, ok=False, error="规则集为空或未指定 --symbols")
                 sys.exit(2)
+            engine_name = str(cfg.get("backtest_engine") or "legacy")
             qfq_gate = _qfq_gate(syms, args.days)
             bars_by_sym, all_days = {}, set()
             for s in syms:
-                bars = bridge.data_db.get_bars(s, limit=max(args.days, 30) + 5)
+                if engine_name == "rqalpha":
+                    bars = bridge.data_db.get_raw_bars(
+                        s, limit=max(args.days, 30) + 5)
+                else:
+                    bars = (bridge.get_bars(s, limit=max(args.days, 30) + 5)
+                            if hasattr(bridge, "get_bars")
+                            else bridge.data_db.get_bars(
+                                s, limit=max(args.days, 30) + 5))
                 if bars:
                     bars_by_sym[s] = bars
                     all_days.update(b.timestamp.date().isoformat() for b in bars)
@@ -3420,7 +3433,6 @@ def main() -> None:
                    for r in (cfg.get("rules") or [])):
                 minutes_by_day = load_minutes(bridge.data_db, syms, days)
             # 回测默认口径 = 实盘：固定滑点 + 同一组仓位上限（config.yaml）
-            engine_name = str(cfg.get("backtest_engine") or "legacy")
             if engine_name == "rqalpha":
                 if minutes_by_day:
                     emit(None, ok=False,

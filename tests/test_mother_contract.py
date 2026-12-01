@@ -169,8 +169,16 @@ def test_daily_bars_qfq_null_falls_back_hfq(sd):
     """close_qfq 为 NULL（老数据/回填中）逐行降级到 close_adj，不整体失败。"""
     out = mother.daily_bars(["300750"], days=5, local_bars=None, mother=sd)
     assert out["300750"]["source"] == "mother:kline_daily"
-    assert out["300750"]["bars"][0]["close"] == 1200   # close_adj 后复权
+    bar = out["300750"]["bars"][0]
+    assert bar["close"] == 1200   # close_adj 后复权
     assert out["300750"]["adj"] == "hfq"
+    # OHLC 必须同口径：raw open/high/low 按 close_adj/close 缩放
+    f = 1200 / 205
+    assert bar["open"] == pytest.approx(200 * f)
+    assert bar["high"] == pytest.approx(210 * f)
+    assert bar["low"] == pytest.approx(190 * f)
+    assert bar["adj_factor"] == pytest.approx(f, rel=1e-7)
+    assert bar["high"] >= bar["close"] >= bar["low"]
 
 
 def test_scale_guard_rejects_polluted_mother(sd):

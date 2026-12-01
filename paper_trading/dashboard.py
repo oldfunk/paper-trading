@@ -1844,10 +1844,17 @@ def _backtest_payload(bridge, days: int, symbols, cash: float,
 
 
 def _load_bars(bridge, syms: list[str], days: int):
-    """取日线 + 交易日集合（回测与网格共用，避免两处口径漂移）。"""
+    """取日线 + 交易日集合（回测与网格共用，避免两处口径漂移）。
+
+    口径与实盘/AI 一致：走 `bridge.get_bars`（`data.daily_source`，
+    默认 auto 母库优先）；没有该方法的测试桩才回退本地 `data_db`。
+    """
     bars_by_sym, all_days = {}, set()
     for s in syms:
-        bars = bridge.data_db.get_bars(s, limit=int(days) + 10)
+        if hasattr(bridge, "get_bars"):
+            bars = bridge.get_bars(s, limit=int(days) + 10)
+        else:
+            bars = bridge.data_db.get_bars(s, limit=int(days) + 10)
         if bars:
             bars_by_sym[s] = bars
             all_days.update(b.timestamp.date().isoformat() for b in bars)
