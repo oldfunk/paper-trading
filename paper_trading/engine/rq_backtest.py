@@ -214,7 +214,10 @@ class RqBacktester:
             rule = self.rule_by_id.get(rid) or {}
             sym = str(it.symbol)
             obid = self._obid(sym)
-            bar = bar_dict.get(obid)
+            try:
+                bar = bar_dict[obid]
+            except (KeyError, TypeError):
+                bar = None
             if bar is None:
                 self.skipped.append({"day": day, "symbol": sym,
                                      "why": "停牌/无当日K线，不成交"})
