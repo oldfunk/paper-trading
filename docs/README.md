@@ -40,6 +40,7 @@
 | `release-v0.12.4.md` | v0.12.4 功能说明（引擎迁移 P0–P4） |
 | `release-v0.12.5.md` | v0.12.5 补丁说明（第二实例 ops 行情闸有效宇宙） |
 | `release-v0.12.6.md` | v0.12.6 补丁说明（legacy/auto 按实际 bar_source 巡检） |
+| `release-v0.12.7.md` | v0.12.7 补丁说明（母库 OHLC 同口径 + 回测/研究/面板同源） |
 | `panel-information-architecture.md` | 面板信息架构与取舍（重要/可删/后置） |
 | `ui-iteration-20261119.md` | 面板 P0/P1/P2 的实现契约与变更记录 |
 | `architecture-map.md` | 模块依赖快照（2026-10-29 基线 + 11-24 复核计数） |
