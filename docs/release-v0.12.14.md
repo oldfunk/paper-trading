@@ -42,9 +42,22 @@ v0.12.12 把默认回测切到 rqalpha 后，6 个月 parity 出现 NAV 差（�
 - **3 个月（2026-09-01..11-28，10 标的）**：
   - 15 笔 vs 15 笔；价格差 0；费用 95.07 = 95.07；
   - 期末权益 102504.93 = 102504.93；NAV 差 0.01。
-- **P4 影子**：11-27/11-30/12-01/12-02/12-03 重跑，门禁 **5/5**，
-  `only_legacy=0`、`only_rqalpha=0`、NAV 差 0.02。
-- 全量测试：**1145+ passed**（见发布记录）。
+- **P4 影子**：11-27/11-30/12-01/12-02/12-03 用 v0.12.14 代码重跑，
+  门禁 **5/5**，`only_legacy=0`、`only_rqalpha=0`、NAV 差 0.02。
+- **生产路径**（`bridge.get_bars` + `rq_client` worker，主 venv 无 rqalpha）：
+  6 个月 36/36 笔、费用一致、期末差 0.01、NAV 0.01。
+- 全量测试：**1146 passed / 13 skipped**。
+
+## 发布结果（2026-12-04）
+
+- tag：`v0.12.14`（commit `b3172b7`）
+- Release：https://github.com/oldfunk/paper-trading/releases/tag/v0.12.14
+- `:8080` 已部署 `0.12.14`，`engine.backtest_engine: rqalpha`；
+- `release-gate` GO；`ops check` 0 红 / 1 黄（qfq）；
+- `engine backtest` / `engine optimize` / `strategy research` / 面板回测
+  均经 worker 实测返回；
+- `:8081` 仍 v0.12.8，已在母项目 issue #13 请求 vendor **v0.12.14**；
+- 12-04 09:35 已排定开盘执行验证（计划 #36 / #28）。
 
 ## 回滚
 
