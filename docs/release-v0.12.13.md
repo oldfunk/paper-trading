@@ -29,3 +29,14 @@ AttributeError: 'Namespace' object has no attribute 'split'
 
 v0.12.12 的 P5 默认切换、`bars_override`、OHLC 0.01、open_auction 滑点、
 P4 影子 5/5 等证据不变；本版只是 CLI 参数修复。
+
+## 发布结果（2026-12-04）
+
+- tag：`v0.12.13`（commit `c8f8cc4`）
+- Release：https://github.com/oldfunk/paper-trading/releases/tag/v0.12.13
+- `:8080` 已部署 `0.12.13`，`engine.backtest_engine: rqalpha`；
+- `release-gate` GO；1145 passed / 13 skipped；
+- 主 venv 无 rqalpha：CLI/面板/研究/优化通过 `rq_client` 调 rq-engine worker；
+  `engine optimize` / `strategy research` 已实测返回；
+- `:8081` 仍 v0.12.8（legacy），需母项目 vendor v0.12.13 才能使用默认 rqalpha；
+- 12-04 09:30 是 12-02/03 指纹停摆后的首个真实执行跳，仍需验证。

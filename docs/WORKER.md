@@ -2114,6 +2114,13 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 6 个月：44/44、价格差 0、NAV 差 256 = rqalpha 分红（legacy 不计）；
   - P4 影子最终源 5/5；发布 v0.12.12；全量 **1145 passed / 13 skipped**。
 
+- [x] **T147 P5 主 venv worker + optimize CLI 修复**（2026-12-04）：
+  - 主 venv 无 rqalpha：新增 `rq_client`/`rq_worker`，回测/优化/研究/面板
+    通过 rq-engine venv 子进程执行；CLI/面板已实测；
+  - 修 `engine optimize` 直接读 `args.split`（optimize 无该参数）；
+  - 发布 v0.12.13；全量 **1145 passed / 13 skipped**；:8080 已部署，
+    `backtest_engine=rqalpha`；:8081 待母项目 vendor v0.12.13。
+
 
 
 
