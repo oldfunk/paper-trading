@@ -44,3 +44,16 @@
 
 - 回 `v0.12.8` 并重启 dashboard；指纹仍会漂移（不推荐）。
 - 状态目录已备份为 `var/rq_state/live.pre-reset-*`，可人工恢复。
+
+## 发布结果（2026-12-04）
+
+- tag：`v0.12.9`（commit `73f1f3c`）
+- Release：https://github.com/oldfunk/paper-trading/releases/tag/v0.12.9
+- 生产 `release-gate`：**GO**（状态恢复后重跑；1142 passed / 13 skipped）；
+- 状态恢复：`ledger reset-state --only rq_intent_pending rq_session_state`
+  于 2026-12-04 00:01 执行；旧 state 移到
+  `var/rq_state/live.pre-reset-20261204-000128`；钱类快照未变
+  （cash 55,540.5552 / positions 4 / volume 2200）；
+- `rq tick` 手动空跑：`ok=true, idle`，心跳 `rq_tick ok=true`；
+- `m3 daily-check` 12-03/12-04：**0 红**（12-03 15/2/0，12-04 11/4/0）；
+- 12-04 09:30 首跳仍待验证（新 state 从账本重建 + 计划 #36）。

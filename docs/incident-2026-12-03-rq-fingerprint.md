@@ -65,6 +65,21 @@ v0.12.4 给 `build_config` 加滑点参数时，把：
 - 状态：`session.json` 移走、`rq_intents` 无 pending/queued、钱类快照未变；
 - 12-04 09:30 首跳必须成交/或按规则如实拒绝，并写 `rq_tick ok=true`。
 
+### 实际恢复（2026-12-04 00:01）
+
+```text
+ledger backup --stamp pre-rq-reset-20261203   # 先冷备
+ledger reset-state --only rq_intent_pending rq_session_state --yes \
+  --reason "2026-12-02..03 rq tick fingerprint drift ..."
+```
+
+- state 移到 `var/rq_state/live.pre-reset-20261204-000128`；
+- 钱类快照未变：cash 55,540.5552 / positions 4 / volume 2200；
+- `rq_intents` 只剩 executed/expired/rejected，无 pending/queued；
+- `rq tick` 空跑：`ok=true, idle`，心跳 `rq_tick ok=true`；
+- `m3 daily-check` 12-03/12-04 均 0 红；
+- `release-gate` 重跑 GO。
+
 ## 预防
 
 - 指纹字段做数值规范化（int/float 不制造假漂移）；

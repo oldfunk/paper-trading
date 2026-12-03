@@ -37,3 +37,14 @@
 - 不改交易/账本/撮合；只改 basis 规范化与摘要校验；
 - 12-04 的 :8081 计划 #28 已生成，母项目需 vendor v0.12.10，或对 pending
   计划做一次等价的 basis 前缀修正（见事故/运维记录）。
+
+## 发布结果（2026-12-04）
+
+- tag：`v0.12.10`（commit `9a81959`）
+- Release：https://github.com/oldfunk/paper-trading/releases/tag/v0.12.10
+- `:8080` 已部署 `0.12.10`；`release-gate` GO；1144 passed / 13 skipped；
+- `:8081` 仍 v0.12.8，但 **12-04 计划 #28 的 basis 已按 v0.12.10 规则修正**
+  （`ai_trade_strategy.*` → `screening.ai_trade_strategy.*`，仅审计字段，
+  不改 action/volume/price；已备份 `pre-plan28-basis-20261204` 并写
+  `op_log[plan:basis-fix]`）；12-04 09:30 应能通过 basis 闸；
+- 母项目 vendor v0.12.10 后，后续新计划不再需要手工修 basis。
