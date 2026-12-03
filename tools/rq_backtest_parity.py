@@ -54,18 +54,20 @@ def main() -> int:
         return 2
 
     from paper_trading.data.db_manager import DataDBManager
+    from paper_trading.data.source import BarSource
     from paper_trading.engine.backtest import Backtester, FeeModel, metrics
     from paper_trading.engine.rq_backtest import RqBacktester
     from paper_trading.utils.config import load_config
 
     db = DataDBManager(args.db)
+    src = BarSource(db, source="auto")
     bars_by_sym = {}
     all_days = set()
     for sym in syms:
         if args.source == "raw":
             bars = db.get_raw_bars(sym, limit=400)
         else:
-            bars = db.get_bars(sym, limit=400)
+            bars = src.get_bars(sym, limit=400)
         bars = [b for b in bars
                 if b.timestamp.date().isoformat() <= args.end]
         if bars:
