@@ -36,3 +36,13 @@ quote red: 落后 2/2 只（000848@2026-12-03, 002215@2026-12-03）
 - 15:00 前不要求当天 bar（当天还没定稿），15:00 后仍要求当天；
 - `:8081` 需 vendor v0.12.11 才能消除午夜后的假红；12-04 09:30 的交易
   不受影响（basis 修复已在 v0.12.10 + 计划 #28 修正）。
+
+## 发布结果（2026-12-04）
+
+- tag：`v0.12.11`（commit `ff7e419`）
+- Release：https://github.com/oldfunk/paper-trading/releases/tag/v0.12.11
+- `:8080` 已部署 `0.12.11`；`release-gate` GO；1145 passed / 13 skipped；
+- 用 v0.12.11 代码对 `:8081` 只读跑（00:xx）：
+  `ok=True`、`quote=green（required=2026-12-03, daily_source=auto）`、
+  `qfq=warn`；
+- `:8081` 自身仍是 v0.12.8，vendor v0.12.11 后午夜巡检不再假红。
