@@ -3375,27 +3375,32 @@ def main() -> None:
                 grid_minutes = {}
                 if args.grid in INTRADAY_GRIDS:
                     grid_minutes = load_minutes(bridge.data_db, syms, grid_days)
-                if args.engine_command == "walkforward":
+                if engine_name == "rqalpha":
+                    from paper_trading.engine.rq_client import run_optimize
+
+                    out = run_optimize(
+                        "walkforward" if args.engine_command == "walkforward"
+                        else "optimize",
+                        cfg, bars_by_sym, grid_days, args.grid, syms,
+                        value=args.value, cash=args.cash, top=args.top,
+                        split=args.split, fee=fee, fee_cfg=tcfg,
+                        risk=risk_cfg, slippage_fixed=slip_fixed,
+                        data_db=str(getattr(bridge.data_db, "db_path",
+                                            "data.db")),
+                        bundle=bundle)
+                elif args.engine_command == "walkforward":
                     out = walk_forward(cfg, bars_by_sym, grid_days, args.grid,
                                        syms, value=args.value, fee=fee,
                                        initial_cash=args.cash, top=args.top,
                                        split=args.split,
                                        slippage_fixed=slip_fixed, risk=risk_cfg,
-                                       minutes_by_day=grid_minutes,
-                                       engine=engine_name,
-                                       data_db=str(getattr(bridge.data_db,
-                                                           "db_path", "data.db")),
-                                       bundle=bundle, fee_cfg=tcfg)
+                                       minutes_by_day=grid_minutes)
                 else:
                     out = grid_search(cfg, bars_by_sym, grid_days,
                                       args.grid, syms, value=args.value, fee=fee,
                                       initial_cash=args.cash, top=args.top,
                                       slippage_fixed=slip_fixed, risk=risk_cfg,
-                                      minutes_by_day=grid_minutes,
-                                      engine=engine_name,
-                                      data_db=str(getattr(bridge.data_db,
-                                                          "db_path", "data.db")),
-                                      bundle=bundle, fee_cfg=tcfg)
+                                      minutes_by_day=grid_minutes)
                 # M2 可复现：网格/前向的全部变体共用同一数据快照，绑一次哈希
                 from paper_trading.engine.provenance import bars_fingerprint
 
@@ -3444,20 +3449,19 @@ def main() -> None:
             if engine_name == "rqalpha":
                 if minutes_by_day:
                     emit(None, ok=False,
-                         error="rqalpha 回测 P1 只支持日线规则；"
-                               "日内规则接线在 P2")
+                         error="rqalpha 回测当前只支持日线规则；"
+                               "日内规则请用 backtest_engine=legacy")
                     sys.exit(2)
-                from paper_trading.engine.rq_backtest import RqBacktester
+                from paper_trading.engine.rq_client import run_backtest
 
-                res = RqBacktester(
-                    cfg, fee=fee, fee_cfg=tcfg,
+                res = run_backtest(
+                    cfg, bars_by_sym, days, initial_cash=args.cash,
+                    fee=fee, fee_cfg=tcfg, risk=risk_cfg,
                     slippage_pct=args.slippage_pct,
                     slippage_fixed=float(tcfg.slippage_fixed),
-                    risk=risk_cfg,
                     data_db=str(getattr(bridge.data_db, "db_path", "data.db")),
                     bundle=(getattr(args, "bundle", None)
-                            or str(Path.home() / ".rqalpha" / "bundle")),
-                ).run(bars_by_sym, days, initial_cash=args.cash)
+                            or str(Path.home() / ".rqalpha" / "bundle")))
             else:
                 res = Backtester(cfg, fee=fee,
                                  slippage_pct=args.slippage_pct,
