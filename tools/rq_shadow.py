@@ -92,11 +92,17 @@ def main() -> int:
         cfg, fee=fee, slippage_pct=0.0,
         slippage_fixed=float(tcfg.slippage_fixed), risk=risk).run(
             bars_by_sym, days, initial_cash=100000.0)
-    rq = RqBacktester(
-        cfg, fee=fee, fee_cfg=tcfg, slippage_pct=0.0,
-        slippage_fixed=float(tcfg.slippage_fixed), risk=risk,
-        data_db=str(root / "data.db"), bundle=args.bundle).run(
-            bars_by_sym, days, initial_cash=100000.0)
+    _saved_stdout = os.dup(1)
+    os.dup2(2, 1)          # rqalpha/system_log 会写 stdout，别污染 --json
+    try:
+        rq = RqBacktester(
+            cfg, fee=fee, fee_cfg=tcfg, slippage_pct=0.0,
+            slippage_fixed=float(tcfg.slippage_fixed), risk=risk,
+            data_db=str(root / "data.db"), bundle=args.bundle).run(
+                bars_by_sym, days, initial_cash=100000.0)
+    finally:
+        os.dup2(_saved_stdout, 1)
+        os.close(_saved_stdout)
     diff = compare_backtests(legacy, rq, initial_cash=100000.0)
     out = {
         "ok": bool(diff["ok"]),

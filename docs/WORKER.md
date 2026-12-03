@@ -2121,6 +2121,14 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 发布 v0.12.13；全量 **1145 passed / 13 skipped**；:8080 已部署，
     `backtest_engine=rqalpha`；:8081 待母项目 vendor v0.12.13。
 
+- [x] **T148 复权回测关闭公司行为重复派发**（2026-12-04）：
+  - 6 个月 parity 差额逐日拆账：rqalpha 在 qfq bars 上又派现金分红，
+    600900 237 + 000651 400 + 601318 294 = 931 元，与权益跳变逐分吻合；
+  - `RqBacktester` 复权 bars 自动关闭 `get_dividend/get_split`，raw bars 保留；
+  - 母库 bars 补 `adjust` 标签；回测关闭 `inactive_limit`（volume=0 假撤单）；
+  - 6 个月 41/41、期末 105817.55=105817.55、NAV 差 0.02；3 个月 15/15；
+  - parity/shadow `--json` 重定向 rqalpha 日志；发布 v0.12.14。
+
 
 
 

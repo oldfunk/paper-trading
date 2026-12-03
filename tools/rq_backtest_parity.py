@@ -106,11 +106,20 @@ def main() -> int:
         cfg, fee=fee, slippage_pct=0.0,
         slippage_fixed=float(tcfg.slippage_fixed),
         risk=risk_cfg).run(bars_by_sym, days, initial_cash=args.cash)
-    rq = RqBacktester(
-        cfg, fee=fee, fee_cfg=tcfg, slippage_pct=0.0,
-        slippage_fixed=float(tcfg.slippage_fixed), risk=risk_cfg,
-        data_db=args.db, bundle=args.bundle).run(
-            bars_by_sym, days, initial_cash=args.cash)
+    _saved_stdout = os.dup(1)
+    os.dup2(2, 1)          # rqalpha system_log 会写 stdout，别污染 JSON
+    try:
+        rq = RqBacktester(
+            cfg, fee=fee, fee_cfg=tcfg, slippage_pct=0.0,
+            slippage_fixed=float(tcfg.slippage_fixed), risk=risk_cfg,
+            data_db=args.db, bundle=args.bundle,
+            # 对照对象是 legacy（没有分红模型）：两边都关掉公司行为，
+            # 只比撮合/费用/NAV；生产 qfq 回测同样关闭（复权价已含分红）。
+            corp_actions=False).run(
+                bars_by_sym, days, initial_cash=args.cash)
+    finally:
+        os.dup2(_saved_stdout, 1)
+        os.close(_saved_stdout)
 
     lt = [_trade_key(t) for t in legacy.trades]
     rt = [_trade_key(t) for t in rq.trades]

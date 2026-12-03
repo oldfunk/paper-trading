@@ -36,6 +36,26 @@ RISK_DEFAULTS = {
 }
 
 
+def bars_are_adjusted(bars_by_sym: dict[str, list]) -> bool:
+    """bars 是否已复权（qfq/hfq）。
+
+    复权序列已经把分红/拆股折进价格；此时再让 rqalpha 按 bundle 派发现金
+    分红/拆股就是**双重计算**（实测 6 个月多出 931 元，恰好等于
+    600900/000651/601318 三次分红）。原始价才需要框架派发。
+
+    判定用 fail-safe：只有明确标注 ``adjust="raw"`` 的序列才当作未复权；
+    ``None``/空标签（母库旧路径）按已复权处理——宁可少派一次分红，
+    也不能在复权价上重复派发。
+    """
+    seen = False
+    for bars in (bars_by_sym or {}).values():
+        for b in bars:
+            seen = True
+            if str(getattr(b, "adjust", "") or "").lower() == "raw":
+                return False
+    return seen
+
+
 class RqBacktester:
     """rqalpha 日线回测：自研规则评估 + 框架撮合。"""
 
@@ -45,7 +65,8 @@ class RqBacktester:
                  risk: Optional[dict] = None,
                  data_db: str = "data.db",
                  bundle: Optional[str] = None,
-                 require_bands: bool = True) -> None:
+                 require_bands: bool = True,
+                 corp_actions: Optional[bool] = None) -> None:
         self.cfg = cfg
         self.fee = fee or FeeModel()
         self.fee_cfg = fee_cfg
@@ -54,6 +75,8 @@ class RqBacktester:
         self.data_db = str(data_db)
         self.bundle = bundle or str(Path.home() / ".rqalpha" / "bundle")
         self.require_bands = bool(require_bands)
+        # None=按 bars 的 adjust 标签自动判断；True/False 强制开关
+        self.corp_actions = corp_actions
         self.risk = None
         self._risk_cfg = None
         if risk != {}:
@@ -394,6 +417,9 @@ class RqBacktester:
         # 显式限价/涨跌停检查在策略层做；框架侧关掉 volume/price limit 以免双重口径
         cfg["mod"]["sys_simulation"]["price_limit"] = False
         cfg["mod"]["sys_simulation"]["volume_limit"] = False
+        # 数据源的 volume 可能为 0（母库 kline 尾部/停牌），legacy 不看 volume；
+        # 回测若保留 inactive_limit，会在“无成交量”日静默撤单，造成假 parity 差异。
+        cfg["mod"]["sys_simulation"]["inactive_limit"] = False
         cfg["mod"]["sys_simulation"]["matching_type"] = "current_bar"
 
         def init(context):
@@ -427,6 +453,21 @@ class RqBacktester:
 
         DefaultBarMatcher._get_execution_price = (
             _exec_price_with_auction_slippage)
+
+        # 复权 bars 已含分红/拆股：关掉框架的公司行为派发，避免双重计算。
+        # 原始 bars（adjust=raw）保留派发，与真实持仓口径一致。
+        apply_corp = (self.corp_actions
+                      if self.corp_actions is not None
+                      else not bars_are_adjusted(bars_by_sym))
+        _restore_corp = []
+        if not apply_corp:
+            from rqalpha.data.data_proxy import DataProxy
+
+            for name in ("get_dividend", "get_split"):
+                _restore_corp.append((DataProxy, name,
+                                      getattr(DataProxy, name)))
+            DataProxy.get_dividend = lambda self, order_book_id: None
+            DataProxy.get_split = lambda self, order_book_id: None
         try:
             run_func(config=cfg, init=init, handle_bar=handle_bar,
                      open_auction=open_auction,
@@ -435,6 +476,8 @@ class RqBacktester:
             raise RuntimeError(f"rqalpha 回测失败：{type(exc).__name__}: {exc}") from exc
         finally:
             DefaultBarMatcher._get_execution_price = _orig_exec_price
+            for cls, name, fn in _restore_corp:
+                setattr(cls, name, fn)
 
         self._load_evidence(ev_path)
         res = BacktestResult(

@@ -5,7 +5,7 @@
 > 迭代时不得遗忘这里的事项；未完成的 P0 不进入下一里程碑。
 
 - 当前里程碑：**M1/M2/M3/M4 已验收**（M3 观察期 2026-11-16 签字；M4 收尾完成）；**v0.12.0 已发布**；下一阶段 **G1 rqalpha 回测 parity（M1 架构缺口复核）→ G2 撮合 → G3/G4 → v0.13**
-- 当前版本：**v0.12.13**（2026-12-04；P5 默认 rqalpha；CLI optimize 参数修复；**1145 passed / 13 skipped**；生产 :8080 已部署）
+- 当前版本：**v0.12.14**（2026-12-04；P5 默认 rqalpha；复权回测关闭分红重复派发；**1145 passed / 13 skipped**；待部署）
 - 当前迭代计划：**`docs/development-plan-20261128.md`**（G0 观察 → G1 回测 parity → G2 撮合 → G3 归因/数据 → G4 运维 → G5 v0.13）
 - 纪律：**M1 已验收，但“回测用 rqalpha”仍未闭环**（当前 `engine backtest/optimize/research` 用自研 Backtester）；G1 必须先拍板替换或书面向立项偏差记录例外，不得静默沿用
 - 相关：`README.md`（用法）、`AGENTS.md`（Agent 硬约束）、`docs/`（本文档）
@@ -259,6 +259,7 @@
 | 2026-12-04 | v0.12.11 | 补丁 | **巡检 required 日期跨午夜假红**：00:25 检查时 12-03 bar 已定稿，却拿 12-04 判落后；`_required_bar_day` 在 15:00 前/非交易日要求上一交易日，15:00 后要求当天；quote 两条路径统一。全量 **1145 passed / 13 skipped**；tag/Release；:8080 GO；:8081 用新代码只读 `quote=green（required=2026-12-03）`。 |
 | 2026-12-04 | v0.12.12 | **P5 迁移** | **默认回测切 rqalpha**：`engine.backtest_engine: rqalpha`；`bars_override` 让回测直接用 `bridge.get_bars`（母库 qfq），OHLC 归一到 0.01，open_auction 补固定滑点；面板/CLI/研究/优化按开关路由，主 venv 无 rqalpha 时走 rq-engine worker。3 个月 parity 44/44、价格差 0、费用一致、NAV 差 0.01；6 个月 44/44、价格差 0、NAV 差 256=分红（legacy 不计）；P4 影子 5/5。全量 **1145 passed / 13 skipped**；`legacy` 回滚保留。 |
 | 2026-12-04 | v0.12.13 | 补丁 | **optimize CLI 参数修复**：v0.12.12 默认 rqalpha 后 `engine optimize` 直接读 `args.split`（optimize 无该参数）报 AttributeError；改用 `getattr(args,"split",0.6)`。`engine optimize`/`strategy research` 经 worker 验证通过；全量 **1145 passed / 13 skipped**；tag/Release；:8080 已部署。 |
+| 2026-12-04 | v0.12.14 | **正确性** | **复权回测关闭公司行为重复派发**：rqalpha 在 qfq bars 上又派现金分红，6 个月多出 931 元（600900/000651/601318 三次除息逐分吻合）；复权 bars 自动关闭 `get_dividend/get_split`，raw bars 保留；母库 bars 补 `adjust` 标签；回测关闭 `inactive_limit`（volume=0 假撤单）；parity/shadow 的 `--json` 不再被 rqalpha 日志污染。6 个月 41/41、期末 105817.55=105817.55、NAV 差 0.02；3 个月 15/15、期末一致；影子 5/5。 |
 | 2026-11-24 | v0.10.1 | P2 + 接缝 | **第二实例面板修复**：内置方案切换免口令（custom/改指令仍要口令）、`/api/intents` 旧线实例降级；**母项目接口探针** `data contract`（策略/行业/基准形状+新鲜度，形状错误 exit 3）；母项目 issue #10（基准/行业契约）与 #11（v0.10.1 通知）关闭；新增面板信息架构与迭代计划。全量 **1005 passed / 13 skipped**；生产 :8080/:8081 已部署。 |
 | 2026-11-23 | v0.10.0 | M3/M4 + P2 | **v0.10.0** 合流与发布（母项目 vendor）：母策略闸门/AVOID 强制离场、T96 计划新鲜度、执行顺序 卖→买→hold、面板 P1/P2（曲线/分时/FIFO/CSV）、T101 丢单修复、T102 `action_funnel` 终态门禁。全量 993→996；引擎接单沙箱复验（SELL 000426 100 成交，生产账本 md5 未变）。 |
 | 2026-10-29 | — | **重构 M1 关闭**（`refactor-plan-open-source.md` 里程碑体系，与本文件旧 M1/M2 编号并存待 T27 统一） | **M1（rqalpha 数据适配与 parity）正式签字关闭**：七条门禁+第 8 条+四条件全满足（`docs/m1-signoff.md` 终评）。关键证据：判定层 111/111 全等（T19）、S 级 97.3%/100%、26+1 笔缺口全归因（T19-F 表+T12 收尾）、T16 钱类双侧双跑（T29：事故尺度/涨跌停带实测等价、费用差=过户费 0.001% 量化到分、3 条 L2 N/A 论证）、D1 终局裁决（T18：current_bar+F 级书面容差，T+1=M2 路径）。生产迁 NEC（Pi 过劳，sha256 数据零丢失）；心跳看门狗上线。340 passed。**下一步 M2 拍板（前置 T13）**。 |

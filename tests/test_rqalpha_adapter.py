@@ -354,3 +354,25 @@ def test_session_fingerprint_normalizes_int_float_slippage(tmp_path):
     b = _cfg(tmp_path)
     b["mod"]["sys_simulation"]["slippage"] = 0.0
     assert session_fingerprint(a) == session_fingerprint(b)
+
+
+def test_bars_are_adjusted_detects_qfq_hfq_raw():
+    """复权 bars 已含分红/拆股，回测必须关掉框架公司行为派发（防双重计算）。"""
+    from paper_trading.engine.rq_backtest import bars_are_adjusted
+
+    qfq = series("600519", [100.0, 101.0])
+    for b in qfq:
+        b.adjust = "qfq"
+    assert bars_are_adjusted({"600519": qfq})
+
+    hfq = series("600519", [100.0, 101.0])
+    for b in hfq:
+        b.adjust = "hfq"
+    assert bars_are_adjusted({"600519": hfq})
+
+    raw = series("600519", [100.0, 101.0])
+    for b in raw:
+        b.adjust = "raw"
+    assert not bars_are_adjusted({"600519": raw})
+    assert not bars_are_adjusted({})
+
