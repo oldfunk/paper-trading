@@ -137,11 +137,21 @@ def _normalize_basis(raw) -> tuple[list, str]:
         raw = [raw]
     if not isinstance(raw, (list, tuple)):
         return [], "basis 须为字段名数组"
+    # 模型常把上下文里的 `screening.ai_trade_strategy` 写成顶层
+    # `ai_trade_strategy.*`（2026-12-02/03 :8081 买入被这条连续拒单）。
+    # 这是同一数据域的简写，统一补回 screening. 前缀，既不放宽白名单，
+    # 又让审计记录指向真实上下文。
+    aliases = {"ai_trade_strategy": "screening.ai_trade_strategy"}
     out = []
     for x in raw:
         s = str(x or "").strip()
-        if s:
-            out.append(s[:80])
+        if not s:
+            continue
+        for short, full in aliases.items():
+            if s == short or s.startswith(short + "."):
+                s = full + s[len(short):]
+                break
+        out.append(s[:80])
     return out[:10], ""
 
 
@@ -209,7 +219,8 @@ SUMMARY_REWORK_ATTEMPTS = 1
 
 #: 这些词所在的从句是“计划/未执行/等待”，不算完成态，避免误报。
 _SKIP_CLAUSE_WORDS = ("未执行", "未买入", "未卖出", "未成交", "计划",
-                      "等待", "条件", "暂不", "不买", "不卖", "观望")
+                      "等待", "条件", "暂不", "不买", "不卖", "观望",
+                      "已入队", "待执行")
 _BUY_CLAIM_WORDS = ("新买入", "已买入", "买入")
 _SELL_CLAIM_WORDS = ("已卖出", "卖出")
 

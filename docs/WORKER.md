@@ -2091,6 +2091,13 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 事故记录 `docs/incident-2026-12-03-rq-fingerprint.md`；
   - 验收：全量 **1142 passed / 13 skipped**；12-04 首跳待验证。
 
+- [x] **T144 basis 简写 + 已入队摘要修复**（2026-12-04）：
+  - `:8081` 计划买入 `002215` 的 basis 写成 `ai_trade_strategy.*`（实际在
+    `screening.ai_trade_strategy` 下），连续“拒绝：basis 含未知数据字段”；
+  - `_normalize_basis` 补 `screening.` 前缀，白名单不放宽；审计记录指向真实字段；
+  - `summary_issues` 不再把“已入队待执行”当完成态买入，避免不必要返工；
+  - 发布 v0.12.10；全量 **1144 passed / 13 skipped**。
+
 
 
 
