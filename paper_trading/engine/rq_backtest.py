@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Optional
 
 from paper_trading.broker.paper_broker import PaperBroker
-from paper_trading.engine.backtest import BacktestResult, FeeModel
+from paper_trading.engine.backtest import BacktestResult, FeeModel, round_bars
 from paper_trading.engine.rules import PositionView, RuleContext, evaluate, size_for_value
 from paper_trading.models import Position, Signal, SignalType
 from paper_trading.risk.risk_manager import RiskManager
@@ -333,6 +333,7 @@ class RqBacktester:
             minutes_by_day: Optional[dict] = None) -> BacktestResult:
         if not bars_by_sym or not days:
             return BacktestResult(initial_cash=initial_cash)
+        bars_by_sym = round_bars(bars_by_sym)
         if minutes_by_day:
             raise NotImplementedError(
                 "rqalpha 回测适配器 P1 只支持日线规则；日内规则见 P2")

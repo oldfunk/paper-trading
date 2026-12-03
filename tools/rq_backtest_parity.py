@@ -55,7 +55,7 @@ def main() -> int:
 
     from paper_trading.data.db_manager import DataDBManager
     from paper_trading.data.source import BarSource
-    from paper_trading.engine.backtest import Backtester, FeeModel, metrics
+    from paper_trading.engine.backtest import Backtester, FeeModel, metrics, round_bars
     from paper_trading.engine.rq_backtest import RqBacktester
     from paper_trading.utils.config import load_config
 
@@ -77,6 +77,7 @@ def main() -> int:
     if not bars_by_sym:
         _emit({"ok": False, "error": f"{syms} 无数据"})
         return 3
+    bars_by_sym = round_bars(bars_by_sym)
     days = sorted(all_days)
     if len(days) < 2:
         _emit({"ok": False, "error": f"{syms} 区间数据不足：{len(days)} 天"})
