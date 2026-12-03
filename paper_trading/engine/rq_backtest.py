@@ -377,9 +377,10 @@ class RqBacktester:
             today=self.days[-1], data_db=self.data_db, bundle=self.bundle,
             symbols=sorted(bars_by_sym), init_cash=initial_cash,
             state_dir="", evidence=ev_path,
-            require_bands=self.require_bands,
+            require_bands=False,
             require_today_reference=False, ledger=False, frequency="1d",
-            fee=self.fee_cfg, slippage=rate, slippage_model=model)
+            fee=self.fee_cfg, slippage=rate, slippage_model=model,
+            bars_override=bars_by_sym)
         cfg["base"]["start_date"] = self.days[0]
         cfg["base"]["end_date"] = self.days[-1]
         cfg["base"]["run_type"] = "p"

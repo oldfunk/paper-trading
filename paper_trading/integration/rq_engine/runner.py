@@ -241,6 +241,7 @@ def build_config(*, today: str, data_db: str, bundle: str, symbols: list,
                  init_frozen: Optional[dict] = None,      # M3b：期初冻结量（T+1 对齐）
                  slippage: float = 0.0,
                  slippage_model: str = "PriceRatioSlippage",
+                 bars_override: Optional[dict] = None,
                  extra: Optional[dict] = None) -> dict:
     """一个模拟日的 rqalpha 配置（纯函数，便于离线测试）。
 
@@ -319,6 +320,9 @@ def build_config(*, today: str, data_db: str, bundle: str, symbols: list,
                 # 给 mod 复核用：base.init_positions 会被框架的 parse 改写形态，
                 # 拿原始 dict 对一遍才知道"有没有被静默吞掉"（InitPositionError）
                 "init_positions": dict(init_positions or {}),
+                # P2：回测用外部 bars（与 bridge.get_bars 同源）覆盖 raw store；
+                # 生产执行不传，保持 raw/分钟 store。
+                "bars_override": bars_override,
             },
         },
     }

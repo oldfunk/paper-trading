@@ -43,8 +43,8 @@ def main() -> int:
     ap.add_argument("--long", type=int, default=20)
     ap.add_argument("--value", type=float, default=10000.0)
     ap.add_argument("--cash", type=float, default=100000.0)
-    ap.add_argument("--source", default="raw", choices=["raw", "qfq"],
-                    help="raw=引擎同源对照（默认）；qfq=数据口径对照")
+    ap.add_argument("--source", default="qfq", choices=["raw", "qfq"],
+                    help="qfq=执行源同口径（默认）；raw=引擎原始价对照")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
     syms = [s.strip() for s in (args.symbols or args.symbol or "").split(",")

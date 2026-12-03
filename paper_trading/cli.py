@@ -3353,12 +3353,9 @@ def main() -> None:
                 qfq_gate = _qfq_gate(syms, days_n)
                 bars_by_sym, all_days = {}, set()
                 for s in syms:
-                    if engine_name == "rqalpha":
-                        bars = bridge.data_db.get_raw_bars(s, limit=days_n + 10)
-                    else:
-                        bars = (bridge.get_bars(s, limit=days_n + 10)
-                                if hasattr(bridge, "get_bars")
-                                else bridge.data_db.get_bars(s, limit=days_n + 10))
+                    bars = (bridge.get_bars(s, limit=days_n + 10)
+                            if hasattr(bridge, "get_bars")
+                            else bridge.data_db.get_bars(s, limit=days_n + 10))
                     if bars:
                         bars_by_sym[s] = bars
                         all_days.update(b.timestamp.date().isoformat() for b in bars)
@@ -3423,14 +3420,10 @@ def main() -> None:
             qfq_gate = _qfq_gate(syms, args.days)
             bars_by_sym, all_days = {}, set()
             for s in syms:
-                if engine_name == "rqalpha":
-                    bars = bridge.data_db.get_raw_bars(
-                        s, limit=max(args.days, 30) + 5)
-                else:
-                    bars = (bridge.get_bars(s, limit=max(args.days, 30) + 5)
-                            if hasattr(bridge, "get_bars")
-                            else bridge.data_db.get_bars(
-                                s, limit=max(args.days, 30) + 5))
+                bars = (bridge.get_bars(s, limit=max(args.days, 30) + 5)
+                        if hasattr(bridge, "get_bars")
+                        else bridge.data_db.get_bars(
+                            s, limit=max(args.days, 30) + 5))
                 if bars:
                     bars_by_sym[s] = bars
                     all_days.update(b.timestamp.date().isoformat() for b in bars)
