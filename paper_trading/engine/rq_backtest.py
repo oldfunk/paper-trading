@@ -408,12 +408,33 @@ class RqBacktester:
         def after_trading(context):
             self._on_after_trading(context)
 
+        # rqalpha 默认在集合竞价**不叠加滑点**（base.py:_get_execution_price
+        # `if open_auction: return deal_price`）；自研 Backtester 在 T+1 开盘
+        # 上 ±固定滑点。回测要同口径，只在本适配器内给 open_auction 补滑点；
+        # 生产 rq tick 不走这里。
+        from rqalpha.mod.rqalpha_mod_sys_simulation.matcher.bar_matcher import (
+            DefaultBarMatcher,
+        )
+
+        _orig_exec_price = DefaultBarMatcher._get_execution_price
+
+        def _exec_price_with_auction_slippage(matcher, order, deal_price,
+                                              open_auction):
+            px = _orig_exec_price(matcher, order, deal_price, open_auction)
+            if open_auction:
+                return matcher._slippage_decider.get_trade_price(order, px)
+            return px
+
+        DefaultBarMatcher._get_execution_price = (
+            _exec_price_with_auction_slippage)
         try:
             run_func(config=cfg, init=init, handle_bar=handle_bar,
                      open_auction=open_auction,
                      after_trading=after_trading)
         except BaseException as exc:                 # noqa: BLE001
             raise RuntimeError(f"rqalpha 回测失败：{type(exc).__name__}: {exc}") from exc
+        finally:
+            DefaultBarMatcher._get_execution_price = _orig_exec_price
 
         self._load_evidence(ev_path)
         res = BacktestResult(
