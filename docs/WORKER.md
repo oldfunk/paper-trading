@@ -2104,6 +2104,16 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     15:00 后要求当天；quote（legacy/auto 与 engine/raw）统一；
   - 发布 v0.12.11；全量 **1145 passed / 13 skipped**。
 
+- [x] **T146 引擎迁移 P5：默认回测切 rqalpha**（2026-12-04）：
+  - `config.yaml` `backtest_engine: rqalpha`；`legacy` 保留回滚；
+  - `bars_override`：回测直接用 `bridge.get_bars`（母库 qfq），不再读 raw；
+  - OHLC 归一到 0.01；open_auction 补固定滑点；
+  - 面板/CLI/研究/优化按开关路由；主 venv 无 rqalpha 时走 rq-engine worker
+    子进程（`rq_client`/`rq_worker`）；
+  - 3 个月 10 标的：44/44、价格差 0、费用一致、NAV 差 0.01；
+  - 6 个月：44/44、价格差 0、NAV 差 256 = rqalpha 分红（legacy 不计）；
+  - P4 影子最终源 5/5；发布 v0.12.12；全量 **1145 passed / 13 skipped**。
+
 
 
 
