@@ -2080,6 +2080,17 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     OHLC 按同列比例缩放，`adj`/`adj_factor` 一致；
   - 新增 partial-qfq 测试；发布 v0.12.8；全量 **1140 passed / 13 skipped**。
 
+- [x] **T143 事故：rq tick 指纹假漂移停摆（12-02/12-03）**（2026-12-03）：
+  - v0.12.4 把 `slippage` 从 int 0 改成 float 0.0，`session_fingerprint`
+    哈希不同（34288a78 → 922580ce），rq tick 每跳 fail-closed 拒续；
+  - 12-02/12-03 计划买入只入队不成交；`daily-check` 两天 exit=3
+    （`intent_queue`/`init_align`），21:20 `ops check` 因不在应跳时段未报红；
+  - 修复 v0.12.9：指纹数值规范化（0/0.0 同哈希）；rq tick 失败写
+    `ok=false` 心跳；`heartbeat`/`m3 verify` 对 24h 内 `ok=false` 判红；
+  - 状态恢复：`ledger reset-state --only rq_intent_pending rq_session_state`；
+  - 事故记录 `docs/incident-2026-12-03-rq-fingerprint.md`；
+  - 验收：全量 **1142 passed / 13 skipped**；12-04 首跳待验证。
+
 
 
 

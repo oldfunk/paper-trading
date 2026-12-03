@@ -328,6 +328,21 @@ def build_config(*, today: str, data_db: str, bundle: str, symbols: list,
     return cfg
 
 
+def _canon_int_float(v):
+    """指纹里的整数值统一成 int（0 与 0.0 必须同指纹）。
+
+    2026-12-01..03 事故：v0.12.4 把 `slippage` 从 int 0 改成 float 0.0，
+    `json.dumps` 一个是 `0`、一个是 `0.0`，指纹从 34288a78 变 922580ce，
+    rq tick 连续两天拒续（配置没变、语义没变）。这里只做数值规范化，
+    不改任何真实配置。
+    """
+    try:
+        f = float(v or 0)
+    except (TypeError, ValueError):
+        return v
+    return int(f) if f.is_integer() else f
+
+
 def session_fingerprint(cfg: dict, intraday: bool = False) -> str:
     """会改变账本语义的配置指纹（漂移即拒续，G-T13-5）。
 
@@ -347,7 +362,8 @@ def session_fingerprint(cfg: dict, intraday: bool = False) -> str:
         "capital_gain_tax_rate": base["capital_gain_tax_rate"],
         "matching_type": cfg["mod"]["sys_simulation"]["matching_type"],
         "price_limit": cfg["mod"]["sys_simulation"]["price_limit"],
-        "slippage": cfg["mod"]["sys_simulation"]["slippage"],
+        "slippage": _canon_int_float(
+            cfg["mod"]["sys_simulation"]["slippage"]),
         # T38：费率也改账本语义，必须进指纹（改了费率还想续跑昨天的状态 = 两本账混着算）
         "cost": cfg["mod"]["sys_transaction_cost"],
         "transfer_fee_rate": cfg["mod"]["ptpaper"]["transfer_fee_rate"],

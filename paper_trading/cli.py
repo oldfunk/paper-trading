@@ -2554,6 +2554,12 @@ def main() -> None:
 
                 from paper_trading.integration.rq_engine import queue as _q
 
+                def _beat(detail: str, ok: bool = True) -> None:
+                    """每跳都写心跳（成功/失败都写）：`rq tick` 死了要能响。"""
+                    from paper_trading.utils import heartbeat as _hb
+
+                    _hb.touch("rq_tick", ok=ok, detail=detail[:200])
+
                 if not rq_alpha_available():
                     emit({"ok": False, "error": "本环境未安装 rqalpha（tick 需引擎 venv）"})
                     sys.exit(2)
@@ -2566,9 +2572,11 @@ def main() -> None:
                     _ex = _ld.executor_from_config(
                         load_engine_config(getattr(bridge, "config_path", None)))
                 except ValueError as exc:
+                    _beat(f"error: 底座配置非法: {exc}", ok=False)
                     emit({"ok": False, "error": f"底座配置非法：{exc}"})
                     sys.exit(2)
                 if _ex != "rqalpha":
+                    _beat(f"error: executor={_ex}", ok=False)
                     emit({"ok": False,
                           "error": f"engine.executor={_ex}，rq tick 拒绝消费（防新旧双活）；"
                                    "要切换请把 engine.local.yaml 的 executor 设为 rqalpha"})
@@ -2582,12 +2590,6 @@ def main() -> None:
                 # **说出来**而不是悄悄留着——明天开盘验证件走的正是这条路。
                 carried = _q.carried_ids(acct_db, today)
                 intents = _q.pending(acct_db)[: int(args.limit)]
-
-                def _beat(detail: str) -> None:
-                    """每跳都写心跳：`rq tick` 死了要能响（队列在长而没人消费=静默故障）。"""
-                    from paper_trading.utils import heartbeat as _hb
-
-                    _hb.touch("rq_tick", detail=detail[:200])
 
                 if not intents:
                     _beat("idle")
@@ -2617,6 +2619,7 @@ def main() -> None:
                 try:
                     st0 = _rq.ledger_init_state(acct_db)
                 except Exception as exc:            # noqa: BLE001
+                    _beat(f"error: ledger_init: {type(exc).__name__}: {exc}", ok=False)
                     emit({"ok": False,
                           "error": f"账本期初读不出，rq tick 拒绝开会话："
                                    f"{type(exc).__name__}: {exc}"})
@@ -2627,14 +2630,22 @@ def main() -> None:
                          "action": i["action"], "volume": i["volume"],
                          "decided_at": i.get("decided_at")}
                         for i in intents]
-                res = _rq.run_session(
-                    today=today, data_db=args.data_db, bundle=_bundle_path(None),
-                    symbols=syms, plan=plan, state_dir=state_dir,
-                    workdir=state_dir, fee=bridge.broker.config,
-                    frequency="1m", intraday_resume=True,
-                    executed_ids=executed, ledger=True,
-                    init_positions=init_pos, init_cash=_cash,
-                    init_frozen=init_frozen)
+                try:
+                    res = _rq.run_session(
+                        today=today, data_db=args.data_db,
+                        bundle=_bundle_path(None),
+                        symbols=syms, plan=plan, state_dir=state_dir,
+                        workdir=state_dir, fee=bridge.broker.config,
+                        frequency="1m", intraday_resume=True,
+                        executed_ids=executed, ledger=True,
+                        init_positions=init_pos, init_cash=_cash,
+                        init_frozen=init_frozen)
+                except Exception as exc:            # noqa: BLE001
+                    _beat(f"error: session: {type(exc).__name__}: {exc}",
+                          ok=False)
+                    emit({"ok": False,
+                          "error": f"rq tick 会话失败：{type(exc).__name__}: {exc}"})
+                    sys.exit(1)
                 trades = res.get("evidence", {}).get("trades") or []
                 led = None
                 posting_ok = True
@@ -2675,8 +2686,12 @@ def main() -> None:
                     # 账本落了账却没人认领 ⇒ 意图与成交对不上号，必须显式可见
                     logger.warning("落账成交有 %d 笔未被任何意图认领：%s",
                                    len(verdict["unclaimed"]), verdict["unclaimed"][:3])
+                _session_ok = (not res.get("error")
+                               and bool((res.get("gates") or {}).get("ok")))
                 _beat(f"in={len(intents)} exec={res['intent_outcomes']['executed']} "
-                      f"rej={res['intent_outcomes']['rejected']}")
+                      f"rej={res['intent_outcomes']['rejected']} "
+                      f"error={str(res.get('error') or '')[:80]}",
+                      ok=_session_ok)
                 res["minute_feed"] = {"written": feed.get("written"),
                                       "errors": feed.get("errors"),
                                       "missing": {s: v.get("missing", [])[:3] for s, v in

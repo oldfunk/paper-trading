@@ -347,3 +347,10 @@ def test_mod_alias_registration():
 
     assert "rqalpha_mod_ptpaper" in sys.modules
     assert hasattr(sys.modules["rqalpha_mod_ptpaper"], "load_mod")
+
+def test_session_fingerprint_normalizes_int_float_slippage(tmp_path):
+    a = _cfg(tmp_path)
+    a["mod"]["sys_simulation"]["slippage"] = 0
+    b = _cfg(tmp_path)
+    b["mod"]["sys_simulation"]["slippage"] = 0.0
+    assert session_fingerprint(a) == session_fingerprint(b)

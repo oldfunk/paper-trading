@@ -152,7 +152,8 @@ def build_status(bridge, *, backup_dir: Optional[str] = None,
                  max_backup_age_hours: float = 26.0,
                  today: Optional[str] = None,
                  check_quote: bool = True,
-                 now: Optional[datetime] = None) -> dict:
+                 now: Optional[datetime] = None,
+                 heartbeat_path: Optional[str] = None) -> dict:
     from paper_trading.utils import heartbeat as hb
     from paper_trading.utils.ledger_backup import backup_status
 
@@ -181,7 +182,8 @@ def build_status(bridge, *, backup_dir: Optional[str] = None,
     except Exception:                       # noqa: BLE001 - 配置坏按 fail-closed
         engine_enabled = None
     executor = str(engine_cfg.get("executor") or "legacy")
-    hp = hb.probe(now=now, engine_enabled=engine_enabled)
+    hp = hb.probe(now=now, engine_enabled=engine_enabled,
+                  path=Path(heartbeat_path) if heartbeat_path else None)
     bad = hp.get("unhealthy") or []
     checks.append(_check(
         "heartbeat", "cron/守护进程心跳",

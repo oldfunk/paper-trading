@@ -201,3 +201,11 @@ def test_window_start_grace_still_catches_real_stall(tmp_path):
     out = hb.probe({"engine": 300}, path=p, now=datetime(2026, 10, 28, 9, 6, 0))
     assert out["checks"]["engine"]["state"] == "stale", out
     assert out["unhealthy"] == ["engine"]
+
+def test_heartbeat_error_is_red_even_outside_due_window(tmp_path):
+    p = tmp_path / "heartbeat.json"
+    hb.touch("rq_tick", ok=False, detail="fingerprint drift", path=p, now=LATE)
+    out = hb.probe(thresholds={"rq_tick": 900}, path=p, now=LATE)
+    assert "rq_tick" in out["unhealthy"]
+    assert out["checks"]["rq_tick"]["state"] == "error"
+    assert "fingerprint drift" in out["checks"]["rq_tick"]["detail"]
