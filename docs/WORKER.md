@@ -2234,3 +2234,17 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 备注：`:8080` 仍是 GLM `glm-4.5-flash`；如果要两边统一换 NVIDIA，
     需要把 :8081 的 provider key 复制到 :8080 并关闭 picks（Nemotron
     picks 2048 预算不够），这一步未自动做。
+
+- [x] **T154 G2 撮合细化 v1（默认关闭）**（2026-12-05）：
+  - 新增 `engine/matching.py`：`validate_rate` / `check_buy_volume` /
+    `locked_limit_reason` / `limit_pct_for`；10/20/30 档统一；
+  - `PaperBroker.submit_order`：买入成交量参与率 + 一字板/涨跌停排队；
+    卖出永不因成交量比例被拦；缺当日量 fail-closed；`Order.reason` 留拒因；
+  - `Backtester._buy`：日线路径用执行日 `bar.volume`；日内路径 v1 不覆盖；
+  - `Order.ref_volume/ref_close/reason`、`TradingConfig.max_volume_participation`
+    （默认 0，生产行为不变）；引擎规则/条件单下单带实时量价；
+  - 面板/CLI/优化/研究 legacy 路径传入 rate；回测指纹纳入该参数；
+  - 新增 `tests/test_matching_refinement.py` 12 项；全量
+    **1166 passed / 13 skipped**；发布 v0.12.17。
+  - 未做：G2-3 影子统计（rate=0.05 只记录不拒）、G2-4 显式启用；
+    部分成交/竞价/排队队列不在 v1。

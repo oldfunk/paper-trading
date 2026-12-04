@@ -35,6 +35,8 @@ trading:
   # 节假日优先用 `calendar sync` 同步的本地缓存（var/trading_calendar.json）；
   # 这里只作 T+1 解冻/计划目标日的手填兜底；行情另有“必须当天”的报价过滤。
   holidays: []
+  # 撮合细化 v1：单笔买入最多占当日成交量的比例；0=关闭（默认，行为不变）
+  max_volume_participation: 0.0
 
 strategy:
   active: general
