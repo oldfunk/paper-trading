@@ -48,6 +48,7 @@
 | `release-v0.12.12.md` | v0.12.12 发布说明（引擎迁移 P5：默认 rqalpha） |
 | `release-v0.12.13.md` | v0.12.13 补丁说明（optimize CLI 参数修复） |
 | `release-v0.12.14.md` | v0.12.14 正确性补丁（复权回测关闭分红重复派发） |
+| `release-v0.12.15.md` | v0.12.15 可观测性补丁（分钟心跳源缺口/休市 error 假红） |
 | `incident-2026-12-03-rq-fingerprint.md` | 12-02/12-03 rq tick 指纹漂移停摆复盘 |
 | `panel-information-architecture.md` | 面板信息架构与取舍（重要/可删/后置） |
 | `ui-iteration-20261119.md` | 面板 P0/P1/P2 的实现契约与变更记录 |

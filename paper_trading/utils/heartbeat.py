@@ -242,10 +242,20 @@ def check(thresholds: Optional[dict] = None, path: Optional[Path] = None,
                 engine_enabled=engine_enabled)
     now_dt = _now(now)
     dash = dashboard_active(runner=runner)
-    alerts = [f"{n} 应跳未跳（最后心跳 "
-              + (f"{int(c['age_sec'])}s 前" if c["age_sec"] is not None else "无记录")
-              + f"，阈值 {int(c['limit_sec'])}s）"
-              for n, c in out["checks"].items() if not c["ok"]]
+    alerts = []
+    for n, c in out["checks"].items():
+        if c["ok"]:
+            continue
+        if c.get("state") == "error":
+            # 最近一次执行明确失败：说“执行失败”，不要套用“应跳未跳”的
+            # 年龄话术（会出现“539s 前、阈值 900s”却报停滞的自相矛盾）。
+            alerts.append(f"{n} 最近一次执行失败："
+                          f"{c.get('detail') or '无详情'}")
+            continue
+        alerts.append(f"{n} 应跳未跳（最后心跳 "
+                      + (f"{int(c['age_sec'])}s 前"
+                         if c["age_sec"] is not None else "无记录")
+                      + f"，阈值 {int(c['limit_sec'])}s）")
     if dash == "inactive":
         alerts.append("面板服务未运行（systemd unit 非 active）")
     elif dash == "unknown":

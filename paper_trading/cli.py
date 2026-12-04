@@ -3582,9 +3582,13 @@ def main() -> None:
                     res = _min.ensure_today_minutes(
                         bridge.data_db, syms, period=args.period,
                         now=(_dt.fromisoformat(args.now) if args.now else _dt.now()))
-                    _hb.touch("minute", ok=not res["errors"],
+                    # 源缺口（单只少一根）不等于采集器故障：有写入就算跑成，
+                    # 否则北交所 920156 少一根 11:15 会让心跳红一整天。
+                    hb_ok = _min.intraday_run_ok(res)
+                    _hb.touch("minute", ok=hb_ok,
                               detail=f"written={res['written']} "
-                                     f"errors={','.join(res['errors'])[:60]}")
+                                     + (f"gaps={','.join(res['errors'])[:60]}"
+                                        if res["errors"] else "ok"))
                     fp = _min.gap_fingerprint(res["day"], res["errors"])
                     # 同日同症状只落一条流水（盘中每 15 分钟一跳，11-03 一天 92 条）；
                     # 症状集合一变就立刻再落——告警不静默，也不刷屏。
