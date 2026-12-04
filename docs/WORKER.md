@@ -2218,3 +2218,19 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     tokenless 预设免口令清 Key；沿用旧 Key 改地址仍必须口令/旧 Key 接管；
   - 前端文案改成“换厂商请填新厂商的 Key”；
   - 新增 4 个面板测试；全量 **1154 passed / 13 skipped**；发布 v0.12.16。
+
+- [x] **T153 扩大 AI 上下文 + 两边同步 v0.12.16**（2026-12-05）：
+  - 现状：`context_budget` 只有 8000，实际快照 ~10.5k tokens 时
+    `within_budget=False`（压缩器不裁只报超），AI 拿到的上下文被预算卡住；
+  - 调整：
+    - `:8080`：`context_budget 32000`、`llm_timeout 240s`、
+      `llm_max_tokens 16000`、`ask_max_tokens 8192`；
+    - `:8081`：`context_budget 32000`（其余 240s/16k/8k 已由母侧调好）；
+  - 验证：:8080 快照 ~19.6k tokens、:8081 ~14.0k tokens，均
+    `within_budget=True`；两边 `ops/m3` 0 红；:8081 面板 26 个测试全绿；
+  - 同时把子项目 **v0.12.16** vendor 到母项目 `paper_trading`（含换厂商
+    保存修复），`paper-trading-parent` 已重启；:8081 现为 0.12.16、
+    模型已是 `nvidia/nemotron-3.5-super-vl-120b-a12b`，模型名保存实测 200；
+  - 备注：`:8080` 仍是 GLM `glm-4.5-flash`；如果要两边统一换 NVIDIA，
+    需要把 :8081 的 provider key 复制到 :8080 并关闭 picks（Nemotron
+    picks 2048 预算不够），这一步未自动做。
