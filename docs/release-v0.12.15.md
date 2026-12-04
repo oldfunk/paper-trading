@@ -55,8 +55,7 @@
 ## 边界
 
 - 单根源缺口仍会在 ops/`minute:gap` 里留痕，不会假装“数据齐全”；
-  如果要补 920156 的 11:15，需要源端/母库补数，不在本补丁范围。
-- `:8081` 仍 v0.12.8；其 `quote` / `m3 engine heartbeat` 两个红是旧版
+  如果要补 920156 的 11:15，需要源端/母库补数，不在本补丁范围。- `:8081` 仍 v0.12.8；其 `quote` / `m3 engine heartbeat` 两个红是旧版
   判据假红（v0.12.11 / v0.12.14 已修），等母项目 vendor v0.12.15。
 - **母项目 12-04 数据契约红（外部）**：`screening_result`
   `run_id=20261204_153017` 的 `ai_trade_strategy` 20/20 为空，
@@ -65,3 +64,15 @@
   12-03 同一接口 20/20 有值，属于母侧本轮 AI 分析未产出。
 - 今天 15:30 已写入的 `daily_check.jsonl` 红行是历史事实，不篡改；
   下一交易日 15:30 应为 0 红。
+
+## 发布结果（2026-12-04）
+
+- tag：`v0.12.15`；`:8080` 已部署 `0.12.15`；
+- `release-gate`：**除 `data contract` 外全部 PASS**；
+  `data contract` 红是母项目 12-04 `screening_result.ai_trade_strategy`
+  20/20 空（母侧 issue **#15**），不是子项目代码/数据问题；
+- `ops check` 0 红（qfq 黄）；`m3 daily-check` 0 红；`health` healthy；
+- crontab `agent tick` 已从 `*/5 16-18` 延到 `*/5 16-20`
+  （备份 `/home/nec/crontab.bak-*`）；19:00/19:30/20:00 会按 30 分钟
+  退避重试 12-07 计划；
+- `:8081` 仍 v0.12.8，等母项目 vendor v0.12.15。
