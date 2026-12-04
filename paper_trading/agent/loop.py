@@ -5,7 +5,7 @@
 
 运行节奏由 `agent.runtime` 决定，不读 `strategy.local.yaml` 的旧队列：
 - 09:30–10:00 开盘执行：只消费当天已存计划，不临时问模型；
-- 16:30–18:30 收盘计划：行情定稿到今天才问模型，成功后按计划日幂等；
+- 16:30–20:30 收盘计划：行情定稿到今天才问模型，成功后按计划日幂等；
 - 其他时间 tick 静默跳过，不写无到点动作的 `ai:decide` 噪音流水。
 """
 from __future__ import annotations
@@ -14,7 +14,8 @@ import json as _json
 import math
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
 if TYPE_CHECKING:
@@ -31,6 +32,47 @@ from paper_trading.utils.trading_calendar import (
 #: `max(asof)`，只要 1 只有当日 K 线就放行，其余标的停在几天前也照样进 LLM
 #: 上下文（与母库 issue #5 同类）。持仓另有一条更硬的线：必须全部当日。
 FRESH_COVERAGE_MIN = 0.80
+
+#: LLM 429/1305 后退避：避免 16:30–20:30 每 5 分钟重试把配额打满。
+#: 失败一次后 30 分钟内不再问模型；成功出计划后清除。
+AI_BACKOFF_REL = Path("var") / "ai_backoff.json"
+AI_BACKOFF_MINUTES = 30
+
+
+def _backoff_path() -> Path:
+    return AI_BACKOFF_REL
+
+
+def _backoff_until(now: datetime) -> Optional[datetime]:
+    """当前是否处于 LLM 退避期；返回退避截止时间或 None。"""
+    try:
+        raw = _json.loads(_backoff_path().read_text(encoding="utf-8"))
+        until = datetime.fromisoformat(str(raw.get("until")))
+    except (OSError, ValueError, TypeError):
+        return None
+    return until if until > now else None
+
+
+def _set_backoff(now: datetime, reason: str = "") -> datetime:
+    until = now + timedelta(minutes=AI_BACKOFF_MINUTES)
+    try:
+        p = _backoff_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(_json.dumps({
+            "until": until.isoformat(timespec="seconds"),
+            "reason": str(reason)[:200],
+            "set_at": now.isoformat(timespec="seconds"),
+        }, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        pass
+    return until
+
+
+def _clear_backoff() -> None:
+    try:
+        _backoff_path().unlink()
+    except OSError:
+        pass
 
 
 def freshness_of(all_bars: dict, symbols: list[str], holdings: list[str],
@@ -974,6 +1016,16 @@ class AgentTrader:
                         "plan_id": existing.get("id"), "plan_date": plan_date,
                         "timestamp": now, "symbols": symbols}
 
+        if not force:
+            until = _backoff_until(base_now)
+            if until:
+                logger.info("AI plan skipped: LLM backoff until %s",
+                            until.strftime("%H:%M"))
+                return {"ok": True, "skipped": "llm-backoff",
+                        "until": until.isoformat(timespec="minutes"),
+                        "plan_date": plan_date, "timestamp": now,
+                        "symbols": symbols}
+
         # 持仓即使不在本轮筛选池，也必须在 AI 决策范围内（否则无法卖）。
         symbols = self._decision_symbols(symbols)
         b.sync_data(symbols)
@@ -1051,9 +1103,14 @@ class AgentTrader:
                            self.cfg.llm_timeout, self.cfg.llm_retries,
                            self.cfg.llm_max_tokens, self.cfg.llm_thinking)
         except LLMError as e:
+            until = _set_backoff(base_now, str(e))
+            logger.warning("AI plan failed: %s（退避至 %s）", e,
+                           until.strftime("%H:%M"))
             b.broker.log_operation("ai:plan", {"symbols": symbols, "pool_source": pool_source}, False,
                                    {"error": str(e)}, None, None)
-            return {"ok": False, "error": str(e), "timestamp": now}
+            return {"ok": False, "error": str(e),
+                    "backoff_until": until.isoformat(timespec="minutes"),
+                    "timestamp": now}
         plan = _extract_json(raw or "")
         actions = (plan or {}).get("actions", []) if isinstance(plan, dict) else []
         if not isinstance(actions, list):
@@ -1152,6 +1209,7 @@ class AgentTrader:
                                            "name": p.get("name", "")} for p in picks],
                                 "raw": str(raw or "")[:1500]}, None, None)
         logger.info(f"AI plan saved id={pid} for={plan_date} asof={asof}")
+        _clear_backoff()
         return {"ok": True, "mode": "plan", "plan_id": pid, "plan_date": plan_date,
                 "asof": asof, "freshness": fresh, "timestamp": now, "symbols": symbols,
                 "pool_source": pool_source, "actions": actions,
@@ -1165,7 +1223,7 @@ class AgentTrader:
         """权威运行时 tick（cron 调这个，不再读 strategy.local.yaml 队列）。
 
         - 09:30–10:00：有当天计划就执行；没有就空跑，不临时问模型。
-        - 16:30–18:30：行情已定稿到今天才做下一交易日计划；未定稿下个 tick 重试。
+        - 16:30–20:30：行情已定稿到今天才做下一交易日计划；未定稿下个 tick 重试。
         - 其他时间/休市：静默跳过，不写 `ai:decide` 噪音流水。
         - `force` 仅供人工排障：可越过窗口，但仍拒绝休市日。
         """

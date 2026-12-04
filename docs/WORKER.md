@@ -2152,7 +2152,12 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 修：`intraday_run_ok` 区分源缺口/硬失败；休市 `skipped` 不再写
     `error`（engine.log 每天少 540 行）；`ok=false` 告警改
     “最近一次执行失败”；
-  - 发布 v0.12.15；全量 **1149 passed / 13 skipped**；部署后
+  - LLM 429/1305：今天 :8080/:8081 各 24/14 次，12-07 计划未生成；
+    加 30 分钟退避 `var/ai_backoff.json`，计划窗口延到 20:30、
+    cron `16-20`，成功后清除；
+  - 母项目 12-04 `screening_result.ai_trade_strategy` 20/20 空
+    （3 只 ai_failed=分析失败），已提 issue #15；
+  - 发布 v0.12.15；全量 **1150 passed / 13 skipped**；部署后
     `ops check`/`m3`/`health` 复验 0 红。
 
 
