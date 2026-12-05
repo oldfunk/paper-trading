@@ -10,7 +10,7 @@
 
 | 环节 | 当前 | 代码位置 |
 |---|---|---|
-| 成交价 | 限价 ± 固定滑点 0.01 | `PaperBroker._apply_slippage` |
+| 成交价 | 限价单**不越过限价**（买 ≤ limit、卖 ≥ limit）；回测/市价用 open ± 固定滑点 0.01 | `PaperBroker._fill_price` / `Backtest._exec_price` |
 | 成交量 | 订单量**全额成交**，无市场成交量约束 | `PaperBroker.submit_order` |
 | 涨跌停价 | 只拒绝“价格越过涨跌停” | `PaperBroker.submit_order` |
 | 一字板 | 回测：开盘价触板则保守不成交；实盘 broker **不判** | `Backtest` / `PaperBroker` |

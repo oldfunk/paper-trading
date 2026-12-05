@@ -2273,3 +2273,14 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 已归一现有 plan #37（备份 `/tmp/plan37.before.json`），`ops` 转绿；
   - `check_minute_feed` 非交易日返回 skip，周末不再因 0 行判红；
   - 新增 3 项测试；全量 **1169 passed / 13 skipped**；发布 v0.12.18。
+
+- [x] **T156 限价单不得越过限价（:8081 下单修复）**（2026-12-05）：
+  - 母侧发现 :8081 的 `PaperBroker` 所有订单成交价越界：买 `limit+0.01`、
+    卖 `limit-0.01`（6.68→6.69、22.90→22.89、49.30→49.29 等 11 笔）；
+  - 根因：`_apply_slippage` 无条件加/减固定滑点，限价单被当成市价；
+  - 修：`PaperBroker._fill_price` 买 `min(limit+slippage, limit)`、
+    卖 `max(limit-slippage, limit)`；买入资金检查与成交同价；历史不回写；
+  - :8080 rqalpha 订单 45–54 全部等于限价，无此问题；legacy/回测共用模块
+    一并修复；回测仍是 T+1 开盘市价 ±0.01，测试保留 0.01 口径差；
+  - 新增 `tests/test_limit_fill_price.py`；更新 parity 断言；发布 v0.12.19；
+    vendor 到 :8081 并重启。

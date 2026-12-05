@@ -285,6 +285,20 @@ class PaperBroker:
             slippage = self.config.slippage_fixed
         return round(price + direction * slippage + 1e-9, 2)
 
+    def _fill_price(self, order: Order) -> float:
+        """限价单成交价**不得越过限价**。
+
+        旧实现直接 `limit ± slippage`，导致买单成交高于限价、卖单低于限价
+        （:8081 实测 6.68→6.69、22.90→22.89、49.30→49.29）。限价单的语义是
+        “不差于限价”，滑点只能落在限价内：买 `min(..., limit)`、
+        卖 `max(..., limit)`。市价/无 limit 的路径保持原样。
+        """
+        px = self._apply_slippage(order.limit_price or 0.0, order.direction)
+        if order.limit_price:
+            px = (min(px, order.limit_price) if order.direction == 1
+                  else max(px, order.limit_price))
+        return round(px, 2)
+
     def _holidays(self) -> set[str]:
         try:
             return load_holidays(getattr(self.config, "holidays", ()))
@@ -353,7 +367,7 @@ class PaperBroker:
                 logger.warning(f"Order rejected: no limit price for market buy {order.symbol}")
                 self._persist_order(order)
                 return order
-            exec_price = self._apply_slippage(est_price, 1)
+            exec_price = self._fill_price(order)
             amount = exec_price * order.volume
             commission, transfer_fee = self._calc_buy_cost(amount)
             total_cost = amount + commission + transfer_fee
@@ -378,9 +392,7 @@ class PaperBroker:
                 return order
 
         # 撮合
-        exec_price = self._apply_slippage(
-            order.limit_price or 0.0, order.direction
-        )
+        exec_price = self._fill_price(order)
         amount = exec_price * order.volume
 
         if order.direction == 1:
