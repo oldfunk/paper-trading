@@ -2284,3 +2284,11 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     一并修复；回测仍是 T+1 开盘市价 ±0.01，测试保留 0.01 口径差；
   - 新增 `tests/test_limit_fill_price.py`；更新 parity 断言；发布 v0.12.19；
     vendor 到 :8081 并重启。
+
+- [x] **T157 verify-instance 非交易日假 FAIL**（2026-12-05）：
+  - 周末/节假日跑 `deploy/verify-instance.sh`：`minute_bars=0`、
+    `/api/overview prices_ready=False` 被判 FAIL，母项目 vendor 验收假红；
+  - 脚本用实例日历 `is_trading_day` 判 `TRADING_DAY`；非交易日两项降为
+    `[WARN] 非交易日，跳过`；交易日语义不变；
+  - :8080/:8081 周末实测均 **PASS**（2 WARN）；发布 v0.12.20，作为
+    母项目合并/验收目标。

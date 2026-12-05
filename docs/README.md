@@ -53,6 +53,7 @@
 | `release-v0.12.17.md` | v0.12.17 G2 撮合细化 v1（成交量参与率/一字板，默认关闭） |
 | `release-v0.12.18.md` | v0.12.18 修复（AI 计划 symbol 归一 + 周末 m3 假红） |
 | `release-v0.12.19.md` | v0.12.19 下单修复（限价单不得越过限价） |
+| `release-v0.12.20.md` | v0.12.20 验收修复（verify-instance 非交易日假 FAIL） |
 | `incident-2026-12-03-rq-fingerprint.md` | 12-02/12-03 rq tick 指纹漂移停摆复盘 |
 | `panel-information-architecture.md` | 面板信息架构与取舍（重要/可删/后置） |
 | `ui-iteration-20261119.md` | 面板 P0/P1/P2 的实现契约与变更记录 |

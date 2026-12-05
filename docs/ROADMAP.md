@@ -5,7 +5,7 @@
 > 迭代时不得遗忘这里的事项；未完成的 P0 不进入下一里程碑。
 
 - 当前里程碑：**M1/M2/M3/M4 已验收**（M3 观察期 2026-11-16 签字；M4 收尾完成）；**v0.12.0 已发布**；下一阶段 **G1 rqalpha 回测 parity（M1 架构缺口复核）→ G2 撮合 → G3/G4 → v0.13**
-- 当前版本：**v0.12.19**（2026-12-05；限价单不得越过限价（:8081 下单修复）；**1171 passed / 13 skipped**；生产 :8080/:8081 已部署）
+- 当前版本：**v0.12.20**（2026-12-05；verify-instance 非交易日不再假 FAIL；**1171 passed / 13 skipped**；合并验收目标）
 - 当前迭代计划：**`docs/development-plan-20261128.md`**（G0 观察 → G1 回测 parity → G2 撮合 → G3 归因/数据 → G4 运维 → G5 v0.13）
 - 纪律：**M1 已验收，但“回测用 rqalpha”仍未闭环**（当前 `engine backtest/optimize/research` 用自研 Backtester）；G1 必须先拍板替换或书面向立项偏差记录例外，不得静默沿用
 - 相关：`README.md`（用法）、`AGENTS.md`（Agent 硬约束）、`docs/`（本文档）
@@ -265,6 +265,7 @@
 | 2026-12-05 | v0.12.17 | **G2 撮合 v1** | **G2-1/G2-2**：新增 `engine/matching.py`（成交量参与率/一字板/涨跌停），`PaperBroker` 与 `Backtester` 日线路径接线；**默认 `max_volume_participation=0` 行为不变**；卖出豁免；缺量 fail-closed；`Order.ref_volume/ref_close/reason`；指纹纳入该参数；面板/CLI/优化/研究 legacy 路径传入。新增 12 项回归；全量 **1166 passed / 13 skipped**。 |
 | 2026-12-05 | v0.12.18 | **修复** | **AI 计划 symbol 归一**：NVIDIA 模型把 symbol 写成 `融捷股份(002192)`，旧代码按原名匹配持仓/行情闸 → `ops quote` 红、执行找不到标的。新增 `markets.ai_symbol`，接入计划保存/执行/巡检/母策略；已归一现有 plan #37（备份 `/tmp/plan37.before.json`），`ops` 转绿。另修周末 `minute_feed` 假红（非交易日 skip）。全量 **1169 passed / 13 skipped**；12-07 计划 :8080 #37 / :8081 #29。 |
 | 2026-12-05 | v0.12.19 | **下单修复** | **限价单不得越过限价**：:8081 `PaperBroker` 旧逻辑买 `limit+0.01`、卖 `limit-0.01`，11 笔订单全部越界（6.68→6.69、22.90→22.89、49.30→49.29 等）；新增 `_fill_price` 买 `min`/卖 `max`，历史不回写。:8080 rqalpha 订单 45–54 均等于限价，无此问题；:8080 legacy/回测共用模块一并修复。新增 `test_limit_fill_price`；12-07 plan #29/#37 仍 pending。 |
+| 2026-12-05 | v0.12.20 | **验收修复** | **verify-instance 非交易日假 FAIL**：周末 `minute_bars=0` / `prices_ready=False` 被判 FAIL，导致母项目 vendor 验收假红；脚本用实例日历判断 `TRADING_DAY`，非交易日两项降为 WARN，交易日语义不变。:8080/:8081 周末验证均 **PASS**（2 WARN）；合并验收目标 **v0.12.20**。 |
 | 2026-11-24 | v0.10.1 | P2 + 接缝 | **第二实例面板修复**：内置方案切换免口令（custom/改指令仍要口令）、`/api/intents` 旧线实例降级；**母项目接口探针** `data contract`（策略/行业/基准形状+新鲜度，形状错误 exit 3）；母项目 issue #10（基准/行业契约）与 #11（v0.10.1 通知）关闭；新增面板信息架构与迭代计划。全量 **1005 passed / 13 skipped**；生产 :8080/:8081 已部署。 |
 | 2026-11-23 | v0.10.0 | M3/M4 + P2 | **v0.10.0** 合流与发布（母项目 vendor）：母策略闸门/AVOID 强制离场、T96 计划新鲜度、执行顺序 卖→买→hold、面板 P1/P2（曲线/分时/FIFO/CSV）、T101 丢单修复、T102 `action_funnel` 终态门禁。全量 993→996；引擎接单沙箱复验（SELL 000426 100 成交，生产账本 md5 未变）。 |
 | 2026-10-29 | — | **重构 M1 关闭**（`refactor-plan-open-source.md` 里程碑体系，与本文件旧 M1/M2 编号并存待 T27 统一） | **M1（rqalpha 数据适配与 parity）正式签字关闭**：七条门禁+第 8 条+四条件全满足（`docs/m1-signoff.md` 终评）。关键证据：判定层 111/111 全等（T19）、S 级 97.3%/100%、26+1 笔缺口全归因（T19-F 表+T12 收尾）、T16 钱类双侧双跑（T29：事故尺度/涨跌停带实测等价、费用差=过户费 0.001% 量化到分、3 条 L2 N/A 论证）、D1 终局裁决（T18：current_bar+F 级书面容差，T+1=M2 路径）。生产迁 NEC（Pi 过劳，sha256 数据零丢失）；心跳看门狗上线。340 passed。**下一步 M2 拍板（前置 T13）**。 |
