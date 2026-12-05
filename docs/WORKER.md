@@ -2307,3 +2307,11 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 新增 8 项测试；全量 **1179 passed / 13 skipped**；发布 v0.12.21；
   - v0.12.22 修正：AI 计划影子参考量只取执行日**之前**的完整日线
     （盘中通常 T-1），避免 `sync_data` 当日部分量造成误报。
+
+- [x] **T159 AI 退避 / picks 预算可配置（issue #13/#14）**（2026-12-05）：
+  - `AI_BACKOFF_MINUTES` 读 `PAPER_AI_BACKOFF_MINUTES`，默认 30；
+    脏值回退、0 夹到 1；
+  - `AgentConfig.picks_max_tokens=8192`，`_pick_extra` 取
+    `min(picks_max_tokens, llm_max_tokens)`；`config.yaml`/`cli.py` 接线；
+  - 母侧 hotfix（env=5、picks_enabled=true + 8192）vendor 后不会再被覆盖；
+  - 新增 3 项测试；发布 v0.12.23。

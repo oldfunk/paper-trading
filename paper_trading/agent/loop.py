@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json as _json
 import math
+import os
 import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -34,9 +35,20 @@ from paper_trading.utils.trading_calendar import (
 FRESH_COVERAGE_MIN = 0.80
 
 #: LLM 429/1305 后退避：避免 16:30–20:30 每 5 分钟重试把配额打满。
-#: 失败一次后 30 分钟内不再问模型；成功出计划后清除。
+#: 失败一次后默认 30 分钟内不再问模型；成功出计划后清除。
+#: `PAPER_AI_BACKOFF_MINUTES` 可覆盖（母项目 cron 用 5 分钟在计划窗口内重试）。
 AI_BACKOFF_REL = Path("var") / "ai_backoff.json"
-AI_BACKOFF_MINUTES = 30
+
+
+def _env_minutes(name: str, default: int) -> int:
+    """读正整数环境变量；非法/缺失回退默认，避免启动被一个脏值打挂。"""
+    try:
+        return max(1, int(os.getenv(name, str(default))))
+    except (TypeError, ValueError):
+        return int(default)
+
+
+AI_BACKOFF_MINUTES = _env_minutes("PAPER_AI_BACKOFF_MINUTES", 30)
 
 
 def _backoff_path() -> Path:
@@ -121,6 +133,9 @@ class AgentConfig:
     llm_thinking: str = "disabled"  # 格式受限决策默认关 thinking，又快又省又稳
     picks_enabled: bool = True   # AI 自主提名池外标的（候选之外也允许它选股）
     picks_max: int = 5           # 单轮最多提名多少只（1-10）
+    #: 提名（picks）的输出预算。推理模型会把预算先花在 reasoning 上，
+    #: 2048 在 Nemotron 上偏紧；8192 给 4x 余量，仍受 llm_max_tokens 封顶。
+    picks_max_tokens: int = 8192
     # 决策可审计：每条 buy/sell 必须引用上下文里真实存在的数据字段（basis）
     require_basis: bool = False  # True=缺 basis 直接拒单（fail-closed）；False=只记录
     require_stop: bool = False   # True=买入必须有 risk_stop 或卖出条件，否则拒单
@@ -712,7 +727,9 @@ class AgentTrader:
                 max_picks=self.cfg.picks_max)
             system = PICK_SYSTEM.format(max_picks=self.cfg.picks_max)
             raw = _ask_llm(cfg, prompt, system, self.cfg.llm_timeout,
-                           self.cfg.llm_retries, min(2048, self.cfg.llm_max_tokens),
+                           self.cfg.llm_retries,
+                           min(self.cfg.picks_max_tokens,
+                               self.cfg.llm_max_tokens),
                            self.cfg.llm_thinking)
         except (LLMError, Exception) as e:   # noqa: BLE001 - 提名失败不阻断
             logger.warning(f"AI picks skipped: {type(e).__name__}: {e}")
