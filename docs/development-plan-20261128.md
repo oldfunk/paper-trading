@@ -5,16 +5,16 @@
 > 里程碑看 `docs/ROADMAP.md`，交付证据看 `docs/WORKER.md`，长线 backlog 看
 > `docs/TODO-longterm.md`。每完成一个任务，必须回填本文件 + WORKER/ROADMAP。
 
-## 0. 当前基线（2026-11-28）
+## 0. 当前基线（2026-12-05）
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v0.12.20**（2026-12-05；verify-instance 非交易日不假 FAIL；合并验收目标） |
-| 测试 | **1145 passed / 13 skipped** |
-| 独立版 | `:8080` active，0 红 / 1 黄（qfq），v0.12.2 |
-| 母项目 | `:8081` vendor v0.12.1（待升 v0.12.2 + 第 4 条 cron），0 红 / 1 黄（qfq） |
+| 版本 | **v0.12.23**（2026-12-05；G2-3 影子统计 + AI 退避/picks 预算可配置） |
+| 测试 | **1182 passed / 13 skipped** |
+| 独立版 | `:8080` active，v0.12.23，release-gate GO（周末 2 条预期 WARN） |
+| 母项目 | `:8081` vendor v0.12.19；v0.12.20+ 由母项目负责 vendor |
 | 发布门禁 | `deploy/release-gate.sh` 可 GO/NO-GO |
-| 最大架构缺口 | **回测/参数研究仍用自研 `Backtester`；rqalpha 只接管了实盘执行** |
+| 最大架构缺口 | G2-4 需影子观察 1–2 周后再拍板；G3 归因/风格暴露未做 |
 
 ## 1. 完成定义（Definition of Done）
 

@@ -2314,4 +2314,6 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - `AgentConfig.picks_max_tokens=8192`，`_pick_extra` 取
     `min(picks_max_tokens, llm_max_tokens)`；`config.yaml`/`cli.py` 接线；
   - 母侧 hotfix（env=5、picks_enabled=true + 8192）vendor 后不会再被覆盖；
-  - 新增 3 项测试；发布 v0.12.23。
+  - 新增 3 项测试；发布 v0.12.23；
+  - :8080 已部署 v0.12.23：release-gate **GO**（1182 passed / 13 skipped），
+    verify-instance **PASS** + 2 条非交易日 WARN。
