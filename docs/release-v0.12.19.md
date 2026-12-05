@@ -39,7 +39,7 @@
 - 新增 `tests/test_limit_fill_price.py`：买 6.68→6.68、卖 22.90→22.90；
 - 更新 `test_backtest_vs_simulated_live_tick_parity`：日期/方向/股数一致，
   价格允许 0.01 市价滑点差；
-- 全量：见发布记录（pytest 全绿）。
+- 全量：**1171 passed / 13 skipped**；release-gate GO。
 
 ## 部署
 
