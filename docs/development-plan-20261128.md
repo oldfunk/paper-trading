@@ -76,7 +76,7 @@ G1 未拍板不写 G2 的撮合代码；G2 未观察不改默认成交行为。
 |---|---|---|---|
 | G2-1 | done | 纯函数撮合模块 | `engine/matching.py`：参与率/一字板/涨跌停；`tests/test_matching_refinement.py` 12 项覆盖清单 |
 | G2-2 | done | legacy 路径接线 | `PaperBroker` 买入量/一字板闸、`Backtester` 日线买入量闸；**默认 `max_volume_participation=0`**；卖出豁免；v0.12.17 |
-| G2-3 | done | 影子统计 | v0.12.21：`max_volume_participation_shadow=0.05`；legacy broker/回测 + rqalpha 意图入队前落 `op_log[matching:shadow]`，不拒单；观察 1–2 周 |
+| G2-3 | done | 影子统计 | v0.12.21/22：`max_volume_participation_shadow=0.05`；legacy broker/回测 + rqalpha 意图入队前落 `op_log[matching:shadow]`，不拒单；参考量取执行日前完整日线；观察 1–2 周 |
 | G2-4 | pending | 显式启用/回滚 | 用户显式配置才启用；回滚=0；不改账本 |
 
 **前置**：G1-3 必须已决定“回测用 rqalpha 还是保留自研”，避免两套撮合重复实现。

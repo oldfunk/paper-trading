@@ -1782,18 +1782,25 @@ class AgentTrader:
                 else:
                     bars = all_bars.get(sym, [])
                     prev = bars[-2].close if len(bars) >= 2 else None
+                    # G2/G2-3 参考量价：只取**执行日之前**的最后一根完整日线
+                    # （盘中通常是 T-1）。不用当日未完成 bar 做前视，也不拿
+                    # “未知”当无限量。
+                    today = str(now)[:10]
+                    ref_bar = next(
+                        (bb for bb in reversed(bars)
+                         if bb.timestamp.date().isoformat() < today), None)
+                    if ref_bar is None and bars:
+                        ref_bar = bars[-1]
                     order = Order(symbol=sym,
                                   direction=sig.direction.value, volume=vol,
                                   order_type=OrderType.LIMIT, limit_price=px,
                                   prev_close=prev,
                                   ref_high=bars[-1].high if bars else None,
                                   ref_low=bars[-1].low if bars else None,
-                                  # 最近一根完整日线的量/收盘（盘中通常为 T-1），
-                                  # 供 G2 成交量闸门与 G2-3 影子统计使用。
-                                  ref_volume=(int(bars[-1].volume or 0)
-                                              if bars else None),
-                                  ref_close=(float(bars[-1].close)
-                                             if bars else None))
+                                  ref_volume=(int(ref_bar.volume or 0)
+                                              if ref_bar else None),
+                                  ref_close=(float(ref_bar.close)
+                                             if ref_bar else None))
                     ex = self._executor_of()
                     if ex == "rqalpha":
                         # 防双活（M3 接管③）：底座切到新线后，AI 直接动作不能再自己

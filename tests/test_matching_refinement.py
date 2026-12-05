@@ -158,6 +158,18 @@ def test_broker_shadow_no_record_when_would_pass(tmp_path):
     assert not b.has_op_with("matching:shadow", "600519")
 
 
+def test_broker_public_shadow_hook_for_rqalpha_paths(tmp_path):
+    b = _broker(tmp_path, rate=0.0, shadow=0.05)
+    rec = b.log_matching_shadow(symbol="000001", volume=6000,
+                                ref_volume=100000, source="rqalpha-agent")
+    assert rec and rec["would_reject"] is True
+    assert b.has_op_with("matching:shadow", "rqalpha-agent")
+    # 显式 rate=0 时不记录（测试/研究可临时关闭）
+    assert b.log_matching_shadow(symbol="000001", volume=6000,
+                                 ref_volume=100000,
+                                 source="rqalpha-agent", rate=0.0) is None
+
+
 def test_broker_shadow_zero_keeps_oplog_clean(tmp_path):
     b = _broker(tmp_path, rate=0.0, shadow=0.0)
     r = _buy(b, 6000, ref_volume=100000)
