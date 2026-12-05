@@ -2292,3 +2292,16 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     `[WARN] 非交易日，跳过`；交易日语义不变；
   - :8080/:8081 周末实测均 **PASS**（2 WARN）；发布 v0.12.20，作为
     母项目合并/验收目标。
+
+- [x] **T158 G2-3 撮合影子统计（不拒单）**（2026-12-05）：
+  - `matching.shadow_buy_volume()` 复用正式闸门口径；`validate_rate(name=)`
+    区分影子率报错；
+  - `PaperBroker.log_matching_shadow()` 落 `op_log[matching:shadow]`
+    （symbol/volume/ref_volume/rate/allowed/source + 拒因），失败只告警；
+  - 覆盖 legacy broker、回测日线路径（`BacktestResult.shadow` +
+    `shadow_count/shadow_counts/shadow_sample`），以及 rqalpha 意图入队前
+    （AI 计划/规则/条件单）——生产 :8080 的 live executor 是 rqalpha，
+    不在 broker 撮合，故必须在意图侧留痕；
+  - AI 计划订单补 `ref_volume/ref_close`（最近一根完整日线，盘中通常 T-1，
+    避免前视）；正式率仍默认 0，影子率生产 0.05；
+  - 新增 8 项测试；全量 **1179 passed / 13 skipped**；发布 v0.12.21。

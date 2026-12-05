@@ -119,6 +119,10 @@ def _evaluate(cfg: dict, rules: list[dict], bars_by_sym: dict, days: list[str],
                          slippage_fixed=slippage_fixed, risk=risk,
                          max_volume_participation=float(
                              getattr(fee_cfg, "max_volume_participation", 0.0)
+                             or 0.0),
+                         max_volume_participation_shadow=float(
+                             getattr(fee_cfg,
+                                     "max_volume_participation_shadow", 0.0)
                              or 0.0)).run(
             bars_by_sym, days, initial_cash=initial_cash,
             minutes_by_day=minutes_by_day if intraday else None)

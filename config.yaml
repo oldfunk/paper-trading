@@ -37,6 +37,9 @@ trading:
   holidays: []
   # 撮合细化 v1：单笔买入最多占当日成交量的比例；0=关闭（默认，行为不变）
   max_volume_participation: 0.0
+  # G2-3 影子统计：按该比例记录“本应拒”的买入（op_log[matching:shadow]），
+  # 不实际拒单；0=关闭。生产默认 0.05，观察 1–2 周后再决定是否正式启用。
+  max_volume_participation_shadow: 0.05
 
 strategy:
   active: general

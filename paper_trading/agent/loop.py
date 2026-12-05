@@ -1787,12 +1787,24 @@ class AgentTrader:
                                   order_type=OrderType.LIMIT, limit_price=px,
                                   prev_close=prev,
                                   ref_high=bars[-1].high if bars else None,
-                                  ref_low=bars[-1].low if bars else None)
+                                  ref_low=bars[-1].low if bars else None,
+                                  # 最近一根完整日线的量/收盘（盘中通常为 T-1），
+                                  # 供 G2 成交量闸门与 G2-3 影子统计使用。
+                                  ref_volume=(int(bars[-1].volume or 0)
+                                              if bars else None),
+                                  ref_close=(float(bars[-1].close)
+                                             if bars else None))
                     ex = self._executor_of()
                     if ex == "rqalpha":
                         # 防双活（M3 接管③）：底座切到新线后，AI 直接动作不能再自己
                         # 撮合——同一个账本上两个撮合器 = 不可归因。改投意图队列，
                         # 由 `rq tick` 的分钟会话统一执行（T+1/涨跌停/费用=框架口径）。
+                        # G2-3：入队前按影子率留痕（rqalpha 不调用撮合闸门）。
+                        if act == "buy":
+                            b.broker.log_matching_shadow(
+                                symbol=sym, volume=vol,
+                                ref_volume=order.ref_volume,
+                                source="rqalpha-agent")
                         from paper_trading.integration.rq_engine.queue import enqueue
 
                         biz = enqueue(str(b.broker.db_path), sym, act, vol,

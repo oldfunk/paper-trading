@@ -3472,6 +3472,10 @@ def main() -> None:
                                  risk=risk_cfg,
                                  max_volume_participation=float(
                                      getattr(tcfg, "max_volume_participation", 0.0)
+                                     or 0.0),
+                                 max_volume_participation_shadow=float(
+                                     getattr(tcfg,
+                                             "max_volume_participation_shadow", 0.0)
                                      or 0.0)).run(
                                      bars_by_sym, days, initial_cash=args.cash,
                                      minutes_by_day=minutes_by_day)
@@ -3480,6 +3484,8 @@ def main() -> None:
             m["trades_detail"] = res.trades[-50:]
             m["per_rule"] = res.per_rule
             m["skipped_sample"] = res.skipped[:20]
+            if res.shadow:
+                m["shadow_sample"] = res.shadow[:20]
             m["intraday_days"] = res.intraday_days
             m["fingerprint"] = res.fingerprint   # M2 可复现：数据/参数哈希
             bench = buy_and_hold(bars_by_sym, days, args.cash, fee)

@@ -76,7 +76,7 @@ G1 未拍板不写 G2 的撮合代码；G2 未观察不改默认成交行为。
 |---|---|---|---|
 | G2-1 | done | 纯函数撮合模块 | `engine/matching.py`：参与率/一字板/涨跌停；`tests/test_matching_refinement.py` 12 项覆盖清单 |
 | G2-2 | done | legacy 路径接线 | `PaperBroker` 买入量/一字板闸、`Backtester` 日线买入量闸；**默认 `max_volume_participation=0`**；卖出豁免；v0.12.17 |
-| G2-3 | pending | 影子统计 | rate=0.05 只记录“本应拒”，不实际拒；观察 1–2 周 |
+| G2-3 | done | 影子统计 | v0.12.21：`max_volume_participation_shadow=0.05`；legacy broker/回测 + rqalpha 意图入队前落 `op_log[matching:shadow]`，不拒单；观察 1–2 周 |
 | G2-4 | pending | 显式启用/回滚 | 用户显式配置才启用；回滚=0；不改账本 |
 
 **前置**：G1-3 必须已决定“回测用 rqalpha 还是保留自研”，避免两套撮合重复实现。
@@ -143,8 +143,8 @@ G1 未拍板不写 G2 的撮合代码；G2 未观察不改默认成交行为。
 1. **G0 / G1 已完成**：G1 P0–P6 收口，默认 rqalpha，legacy 保留回滚；
 2. **G2-1 / G2-2 已完成**（v0.12.17，默认 `max_volume_participation=0`）：
    纯函数 + legacy 接线 + 12 项回归；生产行为不变；
-3. **下一步 G2-3 影子统计**：rate=0.05 只记录“本应拒”，观察 1–2 周，
-   再决定 G2-4 是否显式启用；
+3. **G2-3 影子统计已完成（v0.12.21）**：shadow rate=0.05 只记录“本应拒”，
+   不实际拒；观察 1–2 周后决定 G2-4 是否显式启用；
 4. 之后 G3 → G4 → G5。
 
 > 本文件是执行真相源；如果代码/事实与本文件冲突，先停下来改计划，

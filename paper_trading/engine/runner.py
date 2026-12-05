@@ -418,6 +418,11 @@ class EngineRunner:
             # 意图入队，`rq tick` 每 5 分钟分钟会话消费（T+1/涨跌停/费用=框架）
             from paper_trading.integration.rq_engine.queue import enqueue
             from paper_trading.utils import heartbeat as _hb
+            # G2-3：rqalpha 路径不调用撮合闸门，入队前做一次影子判定留痕。
+            if order.direction == 1:
+                self.b.broker.log_matching_shadow(
+                    symbol=sym, volume=volume,
+                    ref_volume=order.ref_volume, source="rqalpha-rule")
             db = getattr(self.b.broker, "db_path", None) or \
                 getattr(getattr(self.b, "data_db", None), "db_path", None)
             if not db:
@@ -682,6 +687,10 @@ class ConditionRunner:
         if self.executor in ("rq", "rqalpha"):
             # M3b：条件单触发同样交 rq 引擎执行（判定仍在 L2 ConditionRunner）
             from paper_trading.integration.rq_engine.queue import enqueue
+            if order.direction == 1:
+                self.b.broker.log_matching_shadow(
+                    symbol=sym, volume=volume,
+                    ref_volume=order.ref_volume, source="rqalpha-cond")
             db = getattr(self.b.broker, "db_path", None)
             if not db:
                 return {"ok": False, "why": "rq 执行器缺账本路径（配置错误）"}

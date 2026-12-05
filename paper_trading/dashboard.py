@@ -1849,6 +1849,10 @@ def _backtest_payload(bridge, days: int, symbols, cash: float,
                          slippage_pct=float(slippage or 0.0),
                          max_volume_participation=float(
                              getattr(tcfg, "max_volume_participation", 0.0)
+                             or 0.0),
+                         max_volume_participation_shadow=float(
+                             getattr(tcfg,
+                                     "max_volume_participation_shadow", 0.0)
                              or 0.0)).run(
             bars_by_sym, day_list, initial_cash=float(cash or 100000.0),
             minutes_by_day=minutes_by_day)
@@ -1859,6 +1863,8 @@ def _backtest_payload(bridge, days: int, symbols, cash: float,
     m["symbols"] = syms
     m["intraday_days"] = res.intraday_days
     m["skipped_sample"] = res.skipped[:10]
+    if res.shadow:
+        m["shadow_sample"] = res.shadow[:10]
     bench = buy_and_hold(bars_by_sym, day_list, float(cash or 100000.0), fee)
     if bench:
         m["benchmark_buy_hold"] = bench
