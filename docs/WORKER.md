@@ -2263,3 +2263,13 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     已补齐（0 空/0 失败），issue #15 可关；
   - 周一风险：:8080 三笔卖出依赖 T+1 解冻后的可用量（12-07 应已可用）；
     规则引擎/条件单仍独立运行；无 AI 新买入（现金不足）。
+
+- [x] **T155 AI 计划 symbol 归一 + 周末 m3 假红**（2026-12-05）：
+  - 12-07 plan #37 的 `symbol` 是 `融捷股份(002192)` 这类“名称(代码)”；
+    旧代码按原名匹配持仓/行情闸 → `ops quote` 红、执行层找不到标的；
+  - `utils/markets.ai_symbol` 抽取 6 位代码；接入 `_plan` 保存、
+    `_execute_plan` 读取、`ops_status._plan_action_symbols`、
+    `mother_strategy.clean_mother_actions`；
+  - 已归一现有 plan #37（备份 `/tmp/plan37.before.json`），`ops` 转绿；
+  - `check_minute_feed` 非交易日返回 skip，周末不再因 0 行判红；
+  - 新增 3 项测试；全量 **1169 passed / 13 skipped**；发布 v0.12.18。
