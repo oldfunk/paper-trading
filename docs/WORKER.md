@@ -2456,3 +2456,11 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     parity 同源/`--source raw` 隔离；不强制单一复权源；
   - 新增 `tests/test_strategy_attribution.py`；全量 **1200 passed / 13 skipped**；
   - 发布 v0.12.31；G3-1a/G3-3 标 done，G3-1b（历史精确）待做。
+
+- [x] **T172 G4-2 恢复演练 + G4-3 安全巡检**（2026-12-07）：
+  - :8080 `ledger drill --work-dir /tmp/ledger-drill-8080`：**ok**，
+    7 表行数全匹配（account 1 / positions 7 / orders 54 / fills 53 /
+    nav 45 / op_log 916 / risk_state 34）；生产恢复仍需停服务+人工核对；
+  - :8080 `security audit`：0 fail / 1 warn（面板默认 `0.0.0.0`，局域网），
+    secrets 600 / gitignored / 未跟踪 / admin_token 长度 43 均通过；
+  - G4-2 标 done，G4-3 标 in_progress（剩密钥轮换演练/外部身份复核）。
