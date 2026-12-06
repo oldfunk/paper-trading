@@ -1778,7 +1778,10 @@ class AgentTrader:
                 # 母策略闸门（2026-11-19）：signal 非 BUY / 现价不在买入区间 / 分析过期
                 # 一律拒绝。实测事故：计划买入 601899（母分析 HOLD、区间 8-12、现价 23.88）。
                 rec["status"] = f"拒绝：{why_mother}"
-            elif vol * px > self.cfg.max_order_value:
+            elif act == "buy" and vol * px > self.cfg.max_order_value:
+                # 单笔金额上限只限买入（控制新增敞口）；清仓/止损卖出按可用
+                # 持仓执行，不能被 2 万元上限卡住（2026-12-07 计划 #37：
+                # 002192 600 股 ≈2.5 万，曾会被“超单笔上限”拒掉）。
                 rec["status"] = f"拒绝：超单笔上限{int(self.cfg.max_order_value)}元"
             elif n_orders >= self.cfg.max_orders_per_run:
                 rec["status"] = "拒绝：超日内笔数上限"

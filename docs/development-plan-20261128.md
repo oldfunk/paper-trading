@@ -13,9 +13,9 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v0.12.25**（2026-12-06；引擎迁移含日内 parity + 非交易日 NAV 校验修复） |
-| 测试 | **1185 passed / 13 skipped** |
-| 独立版 | `:8080` active，v0.12.25，release-gate **GO**，verify-instance **PASS**（非交易日 2 WARN） |
+| 版本 | **v0.12.26**（2026-12-06；引擎迁移含日内 parity + 卖出清仓金额闸修复） |
+| 测试 | **1186 passed / 13 skipped** |
+| 独立版 | `:8080` active，v0.12.26（部署后补 verify），release-gate GO |
 | 母项目 | `:8081` vendor v0.12.19；v0.12.20+ 由母项目负责 vendor |
 | 发布门禁 | `deploy/release-gate.sh` 可 GO/NO-GO |
 | 当前缺口 | G2-4 需 1–2 周影子数据后拍板；G3 归因/风格暴露未做；issue #3 加固未做 |

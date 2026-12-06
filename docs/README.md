@@ -60,6 +60,7 @@
 | `release-v0.12.23.md` | v0.12.23 AI 退避 / picks 预算可配置（issue #13/#14） |
 | `release-v0.12.24.md` | v0.12.24 引擎迁移补齐日内规则（rqalpha 1m，P0–P6 收口） |
 | `release-v0.12.25.md` | v0.12.25 m3 非交易日不再假红 NAV |
+| `release-v0.12.26.md` | v0.12.26 卖出清仓不受买入单笔金额上限 |
 | `incident-2026-12-03-rq-fingerprint.md` | 12-02/12-03 rq tick 指纹漂移停摆复盘 |
 | `panel-information-architecture.md` | 面板信息架构与取舍（重要/可删/后置） |
 | `ui-iteration-20261119.md` | 面板 P0/P1/P2 的实现契约与变更记录 |

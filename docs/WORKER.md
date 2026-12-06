@@ -2352,3 +2352,14 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     D9（分钟 ≥20 天真实 walkforward）；
   - `docs/README.md`/`AGENTS.md`：当前队列、文档地图、发布记录同步；
   - 纯文档，无代码/配置变更；测试基线仍 1185 passed / 13 skipped。
+
+- [x] **T163 盘前拦截：卖出清仓不受买入单笔上限**（2026-12-06）：
+  - 12-07 开盘前对 plan #37 在**生产账本副本**上 dry-run：
+    `sell 002192 600` 被 `拒绝：超单笔上限20000元`（600×41.64≈2.5 万）；
+  - 根因：`_execute_actions` 的 `max_order_value` 判断未区分买卖；该上限
+    本意是控制新增买入敞口，卖出清仓只应有可用持仓/风控/预算约束；
+  - 修：`act == "buy" and vol*px > max_order_value`；买入超额仍拒绝；
+  - 新增 `test_sell_liquidation_is_not_blocked_by_buy_order_value_cap`；
+    `tests/test_agent.py` 56 passed；
+  - 修复后 dry-run：三笔卖出（002192 600 / 300390 200 / 002709 400）
+    全部 `试运行通过（未下单）`；发布 v0.12.26。

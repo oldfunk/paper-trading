@@ -5,7 +5,7 @@
 > 迭代时不得遗忘这里的事项；未完成的 P0 不进入下一里程碑。
 
 - 当前里程碑：**M1/M2/M3/M4 已验收**；**G0/G1 已完成**（rqalpha 接管实盘执行 + 日线/日内回测/优化/研究，2026-12-06 收口）；**G2-1/2/3 已完成，G2-4 影子观察中**；下一阶段 **G3 归因/数据 → G4 运维安全 → G5 v0.13**
-- 当前版本：**v0.12.25**（2026-12-06；引擎迁移含日内 parity + 非交易日 NAV 校验修复；**1185 passed / 13 skipped**）
+- 当前版本：**v0.12.26**（2026-12-06；引擎迁移含日内 parity + 卖出清仓金额闸修复；**1186 passed / 13 skipped**）
 - 当前迭代计划：**`docs/development-plan-20261128.md`**（G2-4 观察 → G3 归因/数据 → G4 运维 → G5 v0.13；周节奏见 §8）
 - 纪律：**引擎迁移已完成，legacy 只作一键回滚，不再给自研 L1 加新功能**；G2-4 未拍板前 `max_volume_participation` 保持 `0.0`；研究结果不自动写生产
 - 相关：`README.md`（用法）、`AGENTS.md`（Agent 硬约束）、`docs/README.md`（文档地图）
@@ -308,3 +308,4 @@
 | 2026-12-06 | v0.12.23 | 硬化 | **AI 退避/picks 预算可配置**：`PAPER_AI_BACKOFF_MINUTES`（默认 30）+ `picks_max_tokens`（默认 8192，受 llm_max_tokens 封顶）；关闭 issue #13/#14；全量 1182 passed。 |
 | 2026-12-06 | v0.12.24 | G1 收口 | **rqalpha 日内规则/网格 parity**：minute_ma 17/17、vwap 16/16、pullback 7/7、日线+日内混合 13/13；价格差 0、费用一致、NAV ≤0.01；P0–P6 全部完成，迁移无待办。全量 1184 passed。 |
 | 2026-12-06 | v0.12.25 | 验收修复 | **m3 非交易日不再假红 NAV**：`check_nav` 非交易日返回 skip，交易日语义不变；修复周日 release-gate 假 NO-GO。:8080 部署 v0.12.25，release-gate **GO**（1185 passed / 13 skipped），verify **PASS**（2 条非交易日 WARN）。 |
+| 2026-12-06 | v0.12.26 | 盘前修复 | **卖出清仓不受买入单笔金额上限**：盘前 dry-run 发现 plan #37 `sell 002192 600` 被 2 万上限拒绝；改为仅买入检查。修复后三笔卖出 dry-run 全通过；全量 **1186 passed / 13 skipped**，12-07 开盘前部署。 |
