@@ -430,7 +430,9 @@ class Backtester:
         res.end = days[-1] if days else ""
         res.equity_curve = equity_curve
         res.final_equity = equity_curve[-1]["equity"] if equity_curve else initial_cash
-        res.total_fees = round(fees_total, 2)
+        # `_replay_intraday` 直接把日内费用累加进 res.total_fees；日线费用在
+        # 局部 fees_total。两段相加才是全量（旧写法覆盖掉日内费用 ⇒ 报告 0）。
+        res.total_fees = round(fees_total + float(res.total_fees or 0.0), 2)
         res.intraday_days = len(intraday_days)
         res.shadow = self._shadow
         # 可复现指纹（M2）：同 bars_hash+params_hash ⇒ 同实验；任一变化即新实验

@@ -2320,3 +2320,16 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 新增 3 项测试；发布 v0.12.23；
   - :8080 已部署 v0.12.23：release-gate **GO**（1182 passed / 13 skipped），
     verify-instance **PASS** + 2 条非交易日 WARN。
+
+- [x] **T160 引擎迁移补齐日内规则（rqalpha 1m）**（2026-12-06）：
+  - `RqBacktester` 支持 `minutes_by_day`：5 分钟源 bar 逐根判
+    vwap_dev/intraday_pullback/minute_ma_cross，日线规则收盘判定、次日
+    open_auction 执行，支持日线+日内混合；
+  - 估值按调用方日线盯市（legacy `px_last` 同口径），避免 qfq/raw 混用假差；
+  - 分钟 store 支持内存 override、`first_date`；data_source 支持 `day_store`；
+  - `minutes_by_day` 贯通 backtest/optimize/walkforward/worker；删除 CLI/
+    面板/研究/优化里“rqalpha 只支持日线”的 4 处 fail-closed；
+  - 修复 legacy 日内 `total_fees` 被覆盖为 0 的报告 bug；
+  - 生产库 parity：minute_ma 17/17、vwap 16/16、pullback 7/7、混合 13/13，
+    价格差 0、费用一致、NAV ≤0.01；日内网格 top5 完全一致；
+  - 新增 2 项离线测试；全量 **1184 passed / 13 skipped**；发布 v0.12.24。

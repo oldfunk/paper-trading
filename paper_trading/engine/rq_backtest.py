@@ -264,7 +264,7 @@ class RqBacktester:
         day = context.now.date().isoformat()
         if day not in self.day_pos:
             return
-        for sym in self.bars_by_sym:
+        for sym in sorted(self.bars_by_sym):
             bar = self._bar_of(bar_dict, self._obid(sym))
             if bar is None:
                 continue
@@ -490,11 +490,27 @@ class RqBacktester:
     def _on_after_trading(self, context) -> None:
         day = context.now.date().isoformat()
         pf = context.portfolio
+        cash = float(pf.cash)
+        market_value = float(pf.market_value)
+        if self.frequency == "1m" and self.bars_by_sym:
+            # 日内模式：rqalpha 的 last_price 来自 raw 分钟 bar，而回测的日线
+            # 序列可能是 qfq；估值统一按调用方日线（截至当日最后收盘）盯市，
+            # 与 legacy 的 `px_last` 同口径，避免 qfq/raw 混用造成 NAV 假差。
+            market_value = 0.0
+            for obid, p in pf.positions.items():
+                q = int(getattr(p, "quantity", 0) or 0)
+                if q <= 0:
+                    continue
+                sym = self._sym(obid)
+                closes = self._closes_until(self.bars_by_sym.get(sym) or [], day)
+                px = (float(closes[-1]) if closes
+                      else float(getattr(p, "last_price", 0) or 0.0))
+                market_value += q * px
         self.equity_curve.append({
             "day": day,
-            "cash": round(float(pf.cash), 2),
-            "market_value": round(float(pf.market_value), 2),
-            "equity": round(float(pf.total_value), 2),
+            "cash": round(cash, 2),
+            "market_value": round(market_value, 2),
+            "equity": round(cash + market_value, 2),
         })
         for obid, p in pf.positions.items():
             sym = self._sym(obid)
@@ -552,6 +568,10 @@ class RqBacktester:
         self.prev_close = {}
         self.fired_today = set()
         self.fired_day = ""
+        if self.intraday_rules and not minutes_by_day:
+            self.skipped.append({
+                "why": "规则集含日内规则，但无分钟线数据，"
+                       "日内规则全程未触发（先 minute pull）"})
         self.frequency = "1m" if minutes_by_day else "1d"
         self._intraday_days = set()
         self._minute_window = {}

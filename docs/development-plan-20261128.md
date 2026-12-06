@@ -9,9 +9,9 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v0.12.23**（2026-12-05；G2-3 影子统计 + AI 退避/picks 预算可配置） |
-| 测试 | **1182 passed / 13 skipped** |
-| 独立版 | `:8080` active，v0.12.23，release-gate GO（周末 2 条预期 WARN） |
+| 版本 | **v0.12.24**（2026-12-06；引擎迁移补齐日内规则，P0–P6 全部完成） |
+| 测试 | **1184 passed / 13 skipped** |
+| 独立版 | `:8080` active，v0.12.24（部署后补 verify），release-gate GO |
 | 母项目 | `:8081` vendor v0.12.19；v0.12.20+ 由母项目负责 vendor |
 | 发布门禁 | `deploy/release-gate.sh` 可 GO/NO-GO |
 | 最大架构缺口 | G2-4 需影子观察 1–2 周后再拍板；G3 归因/风格暴露未做 |
@@ -63,7 +63,7 @@ G1 未拍板不写 G2 的撮合代码；G2 未观察不改默认成交行为。
 | G1-1 | done | 回测数据适配可行性 | `PaperDataSource + RawDayBarStore` 多日回放成功；000858 11-03..11-27 产生成交/费用；不接生产 |
 | G1-2 | done | 新旧回测对照（T+1 语义） | 已解决：rqalpha 6.4.2 日线 `next_bar` 被强制 `current_bar`；策略层 `handle_bar` 只记信号 → 下一交易日 `open_auction` 下单，实测 000858 11-03 close 75.55 → 11-04 open 75.54。见 `docs/rqalpha-backtest-parity.md` 5.2 |
 | G1-3 | done | 拍板：替换 / 保留 | **2026-12-01 用户决定：替换自研 L1 撮合/回测 → rqalpha**；路线见 `docs/engine-migration-rqalpha.md`（P0–P6） |
-| G1-4 | done | 替换：接线与门禁 | **P0–P6 done**：默认 `rqalpha`（v0.12.12 起）；3m/6m parity 完全一致；P4 影子 5/5；面板/CLI/研究/优化路由；legacy 保留回滚。详见 `docs/engine-migration-rqalpha.md` |
+| G1-4 | done | 替换：接线与门禁 | **P0–P6 done**：默认 `rqalpha`（v0.12.12 起）；3m/6m parity 完全一致；P4 影子 5/5；面板/CLI/研究/优化路由；legacy 保留回滚。**v0.12.24 补齐日内规则/日内网格**（minute_ma/vwap_dev/pullback parity 全绿），引擎迁移无待办项。详见 `docs/engine-migration-rqalpha.md` |
 | G1-5 | n/a | 若不替换：补偏差记录 | 已选择替换，本条不适用；`docs/founding-mandate.md` 的 L1 偏差随迁移关闭 |
 
 **验收硬条件**：G1-3 已书面决定“替换”；G1-4 的 P1/P2 parity 未过不得切默认；

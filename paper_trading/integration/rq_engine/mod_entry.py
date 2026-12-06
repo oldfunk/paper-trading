@@ -280,10 +280,16 @@ class PtPaperMod(AbstractMod):
                     today=today, require_bands=bool(getattr(mod_config, "require_bands", True)),
                     st_set=set(getattr(mod_config, "st_set", None) or ()),
                     require_today_reference=bool(getattr(mod_config, "require_today_reference", True)))
+        day_store = None
+        if freq == "1m":
+            daily_override = getattr(mod_config, "bars_override", None)
+            if daily_override:
+                day_store = RawDayBarStore(
+                    daily_override, today=today, require_bands=False)
         env.set_data_source(PaperDataSource(
             env.config.base, self._store,
             override_available_range=bool(getattr(mod_config, "override_available_range", True)),
-            minute=(freq == "1m")))
+            minute=(freq == "1m"), day_store=day_store))
 
         # T73（11-05 P0 的最后一环）：期初持仓在框架解析后还剩多少——
         # 必须在 `main.py:174` 建 Portfolio 之前把不该丢的丢掉、把静默丢的喊出来。
