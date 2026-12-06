@@ -2447,3 +2447,12 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - CLI `matching shadow --days 14 --json`；不写账本、不改 rate；
   - 新增 `tests/test_shadow_report.py` 2 项；全量 **1199 passed / 13 skipped**；
   - 发布 v0.12.30；G2-3a 标 done。
+
+- [x] **T171 G3-1a 策略归因 + G3-3 数据口径定稿**（2026-12-07）：
+  - 新增 `strategy/attribution.py`：标的→策略取 `strategy_alloc_pos`
+    最近买入归属；日/周报新增 `strategy_attribution`（现金/费用/持仓
+    浮盈/`unassigned`），明确“历史换手不追溯”；
+  - 新增 `docs/data-caliber.md`：双源保留 + `data qfq-check` 门禁 +
+    parity 同源/`--source raw` 隔离；不强制单一复权源；
+  - 新增 `tests/test_strategy_attribution.py`；全量 **1200 passed / 13 skipped**；
+  - 发布 v0.12.31；G3-1a/G3-3 标 done，G3-1b（历史精确）待做。

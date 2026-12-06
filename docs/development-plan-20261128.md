@@ -13,9 +13,9 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v0.12.30**（2026-12-07；清仓安全 + NAV% 预算 + 卖出切片 + 影子日报） |
-| 测试 | **1199 passed / 13 skipped** |
-| 独立版 | `:8080` active，v0.12.30（部署后补 verify），release-gate GO |
+| 版本 | **v0.12.31**（2026-12-07；G3 起步：策略归因 + 数据口径定稿） |
+| 测试 | **1200 passed / 13 skipped** |
+| 独立版 | `:8080` active，v0.12.31（部署后补 verify），release-gate GO |
 | 母项目 | `:8081` vendor v0.12.19；v0.12.20+ 由母项目负责 vendor |
 | 发布门禁 | `deploy/release-gate.sh` 可 GO/NO-GO |
 | 当前缺口 | G2-4 需 1–2 周影子数据后拍板；G3 归因/风格暴露未做；issue #3 加固未做 |
@@ -94,9 +94,10 @@ G2-4 未观察/未拍板不改默认成交行为；G3 未拍板不动数据口�
 
 | ID | 状态 | 任务 | 交付/验收 |
 |---|---|---|---|
-| G3-1 | pending | 单策略归因 | 成交/持仓带策略归属；`report daily/weekly --by-strategy`（或等价接口）输出每策略收益/费用/换手/回撤；**各策略盈亏之和 = 组合盈亏**（容差 ≤0.01），不重不漏 |
+| G3-1a | done | 策略归因（当前归属近似） | v0.12.31：`strategy_attribution` 进日/周报；标的→策略取 `strategy_alloc_pos` 最近买入归属；成交/费用/净现金/持仓浮盈分策略；`unassigned` 显式 |
+| G3-1b | pending | 策略归因（历史精确） | 给订单/成交加 `strategy` 字段并接线，支持历史换手精确归因；验收：各策略已实现+未实现盈亏之和 = 组合盈亏（≤0.01） |
 | G3-2 | pending | 基准/行业/风格扩展 | 先做 `sh000300`/`sh000922` + 行业暴露（已有基础）；风格暴露（市值/价值/动量）在母库有稳定字段后再做；缺失显式 `unavailable`，不填 0 |
-| G3-3 | pending | qfq 一致性策略 | 三选一并写进 `docs/data-caliber.md`：① 本地对齐母库；② 保留双源 + `data qfq-check` 硬门禁；③ 回测前强制修复。验收：同一实验重复跑 `bars_hash` 稳定，双源不一致有告警 |
+| G3-3 | done | qfq 一致性策略 | v0.12.31 定稿 `docs/data-caliber.md`：**保留双源 + 门禁 + parity 隔离**；`data qfq-check` 进发布/研究前置；不强制单一源 |
 | G3-4 | pending | 母库历史 NAV 缺口（C5） | 跟母侧 issue #7；子项目只记录、不插值、不编造；若提供 `daily_close` 接口只做只读适配 |
 | G3-5 | pending | 分钟历史 ≥20 天后的真实 walkforward | 当前生产分钟库存 15 天；积累到 20 天后用真实数据补跑 `strategy research` 日内样本外，替换“合成快照”证据 |
 

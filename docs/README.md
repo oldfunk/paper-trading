@@ -32,6 +32,7 @@
 | `matching-refinement.md` | 撮合细化设计（成交量/涨跌停排队/竞价）；G2-1/2/3 已实现，G2-4 待影子观察后拍板 |
 | `liquidation-safety.md` | **清仓安全审计**：买入侧限额/熔断不得拦卖出；G2-5 修复清单与回归 |
 | `risk-control-design.md` | **执行风控设计**：买卖分侧、NAV/ADV 预算、熔断分类、资金规模与市场状态判断 |
+| `data-caliber.md` | G3-3 数据口径决策：双源保留 + qfq 门禁 + parity 隔离 |
 | `research-process.md` | 参数研究流程（样本内→样本外→前向；不自动上生产） |
 | `rqalpha-backtest-parity.md` | G1 回测 parity 证据与容差（日线 + 日内，**已完成**） |
 | `engine-migration-rqalpha.md` | **引擎迁移决定与 P0–P6 路线**：自研 L1 → rqalpha（2026-12-06 收口） |
@@ -67,6 +68,7 @@
 | `release-v0.12.28.md` | v0.12.28 verify-instance 交易日开盘前不假红 |
 | `release-v0.12.29.md` | v0.12.29 G2-6 NAV% 预算 + G2-7 卖出切片 |
 | `release-v0.12.30.md` | v0.12.30 G2-3a 影子观察日报（只读） |
+| `release-v0.12.31.md` | v0.12.31 G3-1a 策略归因 + G3-3 数据口径定稿 |
 | `incident-2026-12-03-rq-fingerprint.md` | 12-02/12-03 rq tick 指纹漂移停摆复盘 |
 | `panel-information-architecture.md` | 面板信息架构与取舍（重要/可删/后置） |
 | `ui-iteration-20261119.md` | 面板 P0/P1/P2 的实现契约与变更记录 |
