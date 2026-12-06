@@ -23,8 +23,10 @@
 
 ## 验收
 
-- `tests/test_agent.py`：**56 passed**；
-- 全量测试 + :8080 release-gate 随后跑；
+- `tests/test_agent.py`：**56 passed**；全量 **1186 passed / 13 skipped**；
+- `:8080` 已部署 v0.12.26：release-gate **GO**（1186 passed / 13 skipped），
+  verify-instance **PASS**（非交易日 2 WARN）；
+- plan #37 三笔卖出 dry-run 全部 `试运行通过（未下单）`；
 - 仅改 AI 执行层的卖出金额闸，不影响 rqalpha 撮合/回测/账本。
 
 ## 部署

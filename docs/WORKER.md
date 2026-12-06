@@ -2362,4 +2362,9 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 新增 `test_sell_liquidation_is_not_blocked_by_buy_order_value_cap`；
     `tests/test_agent.py` 56 passed；
   - 修复后 dry-run：三笔卖出（002192 600 / 300390 200 / 002709 400）
-    全部 `试运行通过（未下单）`；发布 v0.12.26。
+    全部 `试运行通过（未下单）`；发布 v0.12.26；
+  - :8080 已部署 v0.12.26：release-gate **GO**（1186 passed / 13 skipped），
+    verify-instance **PASS**；
+  - 盘前把 plan #37 三笔卖出的 `price/price_source` 回填为 12-04 定稿收盘
+    （41.64/32.80/23.87，`op_log[plan:normalize]`），只补元数据，不改方向/数量；
+    回填后再次 dry-run，三笔仍全部通过。
