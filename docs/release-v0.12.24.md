@@ -48,6 +48,9 @@
 
 ## 部署
 
+> 部署时若在非交易日跑 gate，需先升 **v0.12.25**（m3 非交易日不再假红 NAV）；
+> 交易日可直接按下面步骤。
+
 ```sh
 cd /home/nec/paper-trading
 git pull --ff-only

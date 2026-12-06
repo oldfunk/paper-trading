@@ -2333,3 +2333,10 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 生产库 parity：minute_ma 17/17、vwap 16/16、pullback 7/7、混合 13/13，
     价格差 0、费用一致、NAV ≤0.01；日内网格 top5 完全一致；
   - 新增 2 项离线测试；全量 **1184 passed / 13 skipped**；发布 v0.12.24。
+
+- [x] **T161 m3 非交易日不再假红 NAV**（2026-12-06）：
+  - v0.12.24 部署后周日 release-gate 报 `nav` 钱类红（今天无 NAV 行）；
+  - 非交易日本来不写收盘 NAV：`check_nav` 先判 `is_trading_day`，
+    非交易日返回 skip；交易日未到点 warn / 过点红语义不变；
+  - `test_m3_verify_t54` 的“今天”改为最近交易日 + 新增周末 skip 用例；
+  - 相关测试 87 passed / 2 skipped；发布 v0.12.25。
