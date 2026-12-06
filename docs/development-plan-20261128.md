@@ -83,6 +83,7 @@ G2-4 未观察/未拍板不改默认成交行为；G3 未拍板不动数据口�
 | G2-3 | done | 影子统计 | v0.12.21/22：`max_volume_participation_shadow=0.05`；legacy broker/回测 + rqalpha 意图入队前落 `op_log[matching:shadow]`，不拒单；参考量取执行日前完整日线；观察 1–2 周 |
 | G2-3a | pending | 影子观察日报 | 只读汇总 `matching:shadow`：按标的/来源/拒因/占比；CLI/ops 或 SQL 模板；不碰交易代码、不自动改 rate |
 | G2-4 | pending | 显式启用/回滚 | **入口**：影子数据 ≥5 个交易日（建议 1–2 周）+ 书面结论；用户显式配置才启用；回滚=0；不改账本 |
+| G2-5 | pending | **清仓安全专项** | 买入侧限额/熔断不得拦卖出：单轮笔数、日笔数/成交额、熔断、`require_basis` 逐项豁免；见 `docs/liquidation-safety.md`；10 笔大额卖出 + 熔断卖出回归 |
 
 **前置**：G1 已完成，日线/日内回测与实盘执行都用 rqalpha；G2 只在执行侧做撮合细化，
 不再维护第二套撮合。G2-4 未拍板前，生产 `max_volume_participation` 保持 `0.0`。
