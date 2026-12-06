@@ -2342,3 +2342,13 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 相关测试 87 passed / 2 skipped；发布 v0.12.25；
   - :8080 已部署 v0.12.25：release-gate **GO**（1185 passed / 13 skipped），
     verify-instance **PASS** + 2 条非交易日 WARN。
+
+- [x] **T162 开发文档整理 + 下一阶段路线**（2026-12-06）：
+  - `development-plan-20261128.md`：基线更新到 v0.12.25；G1/G0 标记完成；
+    补 G2-3a、G2-4 入口、G3-5；新增 §8“2026-12-07 起”周路线与门禁；
+  - `ROADMAP.md`：头部改为“引擎迁移已完成 / G2-4 观察 / G3 下一阶段”；
+    G1 架构补丁与 G2 撮合勾选；补 v0.12.21–25 进度记录；
+  - `TODO-longterm.md`：D0/D1 标完成；新增 D7（issue #3）、D8（母侧 #9）、
+    D9（分钟 ≥20 天真实 walkforward）；
+  - `docs/README.md`/`AGENTS.md`：当前队列、文档地图、发布记录同步；
+  - 纯文档，无代码/配置变更；测试基线仍 1185 passed / 13 skipped。
