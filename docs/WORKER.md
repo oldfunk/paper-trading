@@ -2372,3 +2372,17 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     可用量 600/200/400；非 dry-run `_execute_actions` 把三笔 SELL 全部写入
     `rq_intents`（queued），副本 `orders/fills` 未新增——证明 rqalpha 意图入队
     路径与 T+1 解冻口径都正确。
+
+- [x] **T164 12-07 开盘前夜检查/整理**（2026-12-06）：
+  - 基线核对：v0.12.26；config `max_volume_participation=0` / shadow=0.05 /
+    picks=false / context=32k；calendar 覆盖 12-07；磁盘 21%；secrets 600；
+    备份 `backups/paper_account.20261206T232216.db`；
+  - 计划/持仓：plan #37 pending；三笔卖出数量与 12-07 解冻后的可用量
+    600/200/400 完全匹配；现金 12,216，无新买入；
+  - 数据：daily/raw/minute 最新 12-04；12-07 08:40 raw fetch、09:06 起分钟
+    采集 cron 已就位；
+  - 条件单：8 条 12-05/12-06 到期条件已 `expire_due(2026-12-07 09:00)`
+    置 expired，armed=0，避免开盘误触发；
+  - 历史计划：归档 #7/#15/#16/#17（9-10 月 pending），现仅 #37 pending；
+  - plan #37 三笔卖出补 `price/price_source`，并做 dry-run + 副本入队排练；
+  - 结论：开盘前无已知阻塞；剩余只观察 T+1 解冻、rq tick 成交、影子日志。
