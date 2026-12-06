@@ -2367,4 +2367,8 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     verify-instance **PASS**；
   - 盘前把 plan #37 三笔卖出的 `price/price_source` 回填为 12-04 定稿收盘
     （41.64/32.80/23.87，`op_log[plan:normalize]`），只补元数据，不改方向/数量；
-    回填后再次 dry-run，三笔仍全部通过。
+    回填后再次 dry-run，三笔仍全部通过；
+  - 生产账本**副本**全链路排练：`unfreeze_t1('2026-12-07')` 解冻 4 条 →
+    可用量 600/200/400；非 dry-run `_execute_actions` 把三笔 SELL 全部写入
+    `rq_intents`（queued），副本 `orders/fills` 未新增——证明 rqalpha 意图入队
+    路径与 T+1 解冻口径都正确。

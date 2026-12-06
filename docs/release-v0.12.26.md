@@ -27,6 +27,8 @@
 - `:8080` 已部署 v0.12.26：release-gate **GO**（1186 passed / 13 skipped），
   verify-instance **PASS**（非交易日 2 WARN）；
 - plan #37 三笔卖出 dry-run 全部 `试运行通过（未下单）`；
+- 生产账本副本全链路排练：`unfreeze_t1('2026-12-07')` → 可用量 600/200/400，
+  非 dry-run 把三笔 SELL 全部写入 `rq_intents(queued)`，副本未新增 orders/fills；
 - 仅改 AI 执行层的卖出金额闸，不影响 rqalpha 撮合/回测/账本。
 
 ## 部署
