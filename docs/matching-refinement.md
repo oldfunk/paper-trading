@@ -98,6 +98,8 @@ trading:
   （与 G2-2 正式闸门输入一致）。两者都在记录里带 `ref_volume`，可回溯；
 - **不影响**：不拒单、不改 `trades/skipped`、不进回测指纹
   （影子不改变实验结果，避免同一实验因观察开关换 hash）；
+- **查看**：`python -m paper_trading.cli matching shadow --days 14 --json`
+  只读汇总（标的/来源/拒因/占比/按日），不碰交易；
 - **关闭**：影子率 0 即完全不写 `matching:shadow`，默认输出与旧版一致。
 
 ### 3.4 集合竞价

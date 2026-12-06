@@ -66,6 +66,7 @@
 | `release-v0.12.27.md` | v0.12.27 清仓安全重构（卖出不被买入侧限额/熔断拦） |
 | `release-v0.12.28.md` | v0.12.28 verify-instance 交易日开盘前不假红 |
 | `release-v0.12.29.md` | v0.12.29 G2-6 NAV% 预算 + G2-7 卖出切片 |
+| `release-v0.12.30.md` | v0.12.30 G2-3a 影子观察日报（只读） |
 | `incident-2026-12-03-rq-fingerprint.md` | 12-02/12-03 rq tick 指纹漂移停摆复盘 |
 | `panel-information-architecture.md` | 面板信息架构与取舍（重要/可删/后置） |
 | `ui-iteration-20261119.md` | 面板 P0/P1/P2 的实现契约与变更记录 |

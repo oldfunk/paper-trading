@@ -2440,3 +2440,10 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     verify-instance **PASS**（开盘前 2 WARN）；
   - 盘前副本最终排练：`cap@100k=10000`、`cap@1m=100000`；三笔 SELL
     仍正常入队（ADV 远大于 10% 参与率，不触发切片），副本 orders 仍 54。
+
+- [x] **T170 G2-3a 影子观察日报（只读）**（2026-12-07）：
+  - 新增 `utils/shadow_report.py`：只读 `op_log[matching:shadow]`，
+    汇总总数/按日/按标的/按来源/按拒因/买入尝试近似占比；
+  - CLI `matching shadow --days 14 --json`；不写账本、不改 rate；
+  - 新增 `tests/test_shadow_report.py` 2 项；全量 **1199 passed / 13 skipped**；
+  - 发布 v0.12.30；G2-3a 标 done。

@@ -2122,6 +2122,15 @@ def main() -> None:
     history_parser.add_argument("--limit", type=int, default=20)
     history_parser.add_argument("--json", action="store_true", help="输出 JSON 格式")
 
+    # matching（G2-3a 影子统计；只读）
+    matching_parser = subparsers.add_parser(
+        "matching", help="撮合影子统计（只读：本应拒/按标的/来源/拒因）")
+    matching_sub = matching_parser.add_subparsers(dest="matching_command")
+    shadow_p = matching_sub.add_parser("shadow", help="影子统计汇总")
+    shadow_p.add_argument("--days", type=int, default=14, help="自然日窗口（1-90）")
+    shadow_p.add_argument("--today", default=None, help="YYYY-MM-DD，缺省今天")
+    shadow_p.add_argument("--json", action="store_true")
+
     # report（日/周报；只读）
     report_parser = subparsers.add_parser(
         "report", help="日/周报（持仓/成交/归因/风控/健康度；只读导出）")
@@ -2348,6 +2357,15 @@ def main() -> None:
                                    "allow_buy": s.allow_buy, "exits": s.exits_note}
                                   for s in ss.values()],
                       "mother": mother_strategies()})
+
+        elif args.command == "matching":
+            from paper_trading.utils.shadow_report import summarize
+
+            out = summarize(
+                bridge.account_db_path,
+                days=int(getattr(args, "days", 14) or 14),
+                today=getattr(args, "today", None))
+            emit(out)
 
         elif args.command == "report":
             from paper_trading.report import (
