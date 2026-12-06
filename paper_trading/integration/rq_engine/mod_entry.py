@@ -252,9 +252,21 @@ class PtPaperMod(AbstractMod):
         if freq == "1m":
             # M3b 分钟会话：5 分钟 bar（minute_bars period=5，raw 口径）驱动
             from .store import RawMinuteBarStore
-            self._store = RawMinuteBarStore.from_data_db(
-                db, list(mod_config.symbols), today=today,
-                require_bands=bool(getattr(mod_config, "require_bands", True)))
+            override = getattr(mod_config, "minute_bars_override", None)
+            if override:
+                # P2 日内回测：调用方已把内存分钟线整理好，直接喂，
+                # 不依赖 data.db 里是否落过这批分钟（parity/单测可离线）。
+                self._store = RawMinuteBarStore(
+                    override, today=today,
+                    require_bands=bool(getattr(mod_config, "require_bands", True)),
+                    day_prev_close=(getattr(mod_config, "minute_day_prev_close", None)
+                                    or {}))
+            else:
+                self._store = RawMinuteBarStore.from_data_db(
+                    db, list(mod_config.symbols), today=today,
+                    require_bands=bool(getattr(mod_config, "require_bands", True)),
+                    require_prev_close=bool(getattr(
+                        mod_config, "require_minute_prev_close", True)))
         else:
             override = getattr(mod_config, "bars_override", None)
             if override:
