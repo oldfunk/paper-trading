@@ -31,6 +31,7 @@
 | `ops-runbook.md` | 每日自动备份/巡检 cron、告警处理与回滚（M4） |
 | `matching-refinement.md` | 撮合细化设计（成交量/涨跌停排队/竞价）；G2-1/2/3 已实现，G2-4 待影子观察后拍板 |
 | `liquidation-safety.md` | **清仓安全审计**：买入侧限额/熔断不得拦卖出；G2-5 修复清单与回归 |
+| `risk-control-design.md` | **执行风控设计**：买卖分侧、NAV/ADV 预算、熔断分类、资金规模与市场状态判断 |
 | `research-process.md` | 参数研究流程（样本内→样本外→前向；不自动上生产） |
 | `rqalpha-backtest-parity.md` | G1 回测 parity 证据与容差（日线 + 日内，**已完成**） |
 | `engine-migration-rqalpha.md` | **引擎迁移决定与 P0–P6 路线**：自研 L1 → rqalpha（2026-12-06 收口） |
