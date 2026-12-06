@@ -206,12 +206,14 @@ class EngineRunner:
         prices = price_map(self.b, quotes, quote_syms)
         guard = account_guard(self.b, prices, day)
         out["nav"] = round(guard["nav"].total_value, 2)
+        # 亏损型熔断只停买入；卖出规则/止损继续执行。
+        halted_reason = ""
         if guard["halted"]:
+            halted_reason = f"账户熔断：{guard['why']}"
             out["halted"] = {"why": guard["why"],
                              "drawdown": round(guard["drawdown"], 4),
-                             "daily_loss": round(guard["daily_loss"], 4)}
-            out["error"] = f"账户熔断：{guard['why']}"
-            return out
+                             "daily_loss": round(guard["daily_loss"], 4),
+                             "sell_only": True}
 
         fired_today = self.state.fired_rules(day)
         # 预算**每条意图现读**（Q1 批复：11-04）。`max_orders_per_day` 的键名本意
@@ -246,7 +248,8 @@ class EngineRunner:
                 res = self._execute(rule, intent, q, now, day,
                                     self.state.budget(day),
                                     cooldown, min_ticket, max_orders,
-                                    max_turnover, prices)
+                                    max_turnover, prices,
+                                    halted_reason=halted_reason)
                 (out["fired"] if res.get("ok") else out["skipped"]).append(
                     {"rule": rid, "symbol": sym, "side": intent.side,
                      "reason": intent.reason, **res})
@@ -330,15 +333,19 @@ class EngineRunner:
 
     def _execute(self, rule: dict, intent, q: dict, now, day: str, budget: dict,
                  cooldown: int, min_ticket: float, max_orders: int,
-                 max_turnover: float, prices: Optional[dict] = None) -> dict:
+                 max_turnover: float, prices: Optional[dict] = None,
+                 halted_reason: str = "") -> dict:
         rid = intent.rule_id
         sym = intent.symbol
         side = intent.side
         price = float(q.get("price") or 0.0)
         detail = {"reason": intent.reason, "ref_price": price}
-        # 冷却
+        # 亏损型熔断只停买入；卖出/止损继续。
+        if side == "buy" and halted_reason:
+            return {"ok": False, "why": f"{halted_reason}（仅允许卖出）"}
+        # 冷却只防买入规则重灌；止损/清仓卖出不被买入冷却挡住。
         last = self.state.last_order_ts(sym)
-        if last and cooldown > 0:
+        if side == "buy" and last and cooldown > 0:
             try:
                 gap = (now - datetime.fromisoformat(last)).total_seconds()
                 if gap < cooldown:
@@ -350,9 +357,9 @@ class EngineRunner:
                 logger.warning("冷却时间戳读不出（该标的的冷却本轮不生效）："
                                "cooldown(%s)=%r → %s: %s", sym, last,
                                type(exc).__name__, exc)
-        # 日内预算
-        if int(budget.get("orders", 0)) >= max_orders > 0:
-            return {"ok": False, "why": "日内笔数上限"}
+        # 日内预算只约束买入；卖出不占买入笔数/成交额预算。
+        if side == "buy" and int(budget.get("orders", 0)) >= max_orders > 0:
+            return {"ok": False, "why": "日内笔数上限（仅约束买入）"}
         # 手数
         act = rule.get("action") or {}
         pos = self.b.broker.get_position(sym)
@@ -374,8 +381,9 @@ class EngineRunner:
         if volume <= 0:
             return {"ok": False, "why": "手数为 0"}
         amount = price * volume
-        if max_turnover > 0 and budget.get("turnover", 0) + amount > max_turnover:
-            return {"ok": False, "why": "日内金额上限"}
+        if (side == "buy" and max_turnover > 0
+                and budget.get("turnover", 0) + amount > max_turnover):
+            return {"ok": False, "why": "日内金额上限（仅约束买入）"}
 
         # 风控（与 LLM 交易同一把尺子）
         sig = Signal(symbol=sym, direction=(SignalType.BUY if side == "buy"
@@ -441,7 +449,8 @@ class EngineRunner:
             # config 注释），入队即报单。条件单分支早就在 ok 后 bump_budget，
             # 这条分支漏了 ⇒ 两条路径共用一个计数器却只有一家在加，
             # 限额在 rqalpha 底座下形同虚设（2026-11-04 复核 d1a487d 时照出）。
-            self.state.bump_budget(day, 1, amount)
+            if side == "buy":
+                self.state.bump_budget(day, 1, amount)
             return {"ok": True, "queued": True,
                     "why": "已交 rq 引擎队列（下一跳 ≤5 分钟执行）"}
         res = self.b.broker.submit_order(order)
@@ -458,7 +467,8 @@ class EngineRunner:
                    "stamp_duty": res.stamp_duty,
                    "transfer_fee": res.transfer_fee}, None, None)
         self.state.mark_order(sym, now.isoformat())
-        self.state.bump_budget(day, 1, amount)
+        if side == "buy":
+            self.state.bump_budget(day, 1, amount)
         return {"ok": True, "volume": volume, "price": res.filled_price,
                 "why": f"成交 @ {res.filled_price:.2f}"}
 
@@ -574,20 +584,24 @@ class ConditionRunner:
             pass
         prices = price_map(self.b, q, syms)
         guard = account_guard(self.b, prices, day)
+        halted_reason = ""
         if guard["halted"]:
+            halted_reason = f"账户熔断：{guard['why']}"
             out["halted"] = {"why": guard["why"],
                              "drawdown": round(guard["drawdown"], 4),
-                             "daily_loss": round(guard["daily_loss"], 4)}
-            for d in pend:
-                out["held"].append({"id": d["id"], "symbol": d["symbol"],
-                                    "why": f"账户熔断：{guard['why']}，保持待触发"})
-            return out
-        # 日内预算与规则引擎共用（budget 由两个模块共同累加）
+                             "daily_loss": round(guard["daily_loss"], 4),
+                             "sell_only": True}
+        # 日内预算只约束买入；卖出条件不占买入预算。
         budget = self.state.budget(day) if self.state is not None else {"orders": 0}
         for d in pend:
-            if int(budget.get("orders", 0)) >= self.max_per_day > 0:
+            if d["side"] == "buy" and halted_reason:
+                out["held"].append({"id": d["id"], "symbol": d["symbol"],
+                                    "why": f"{halted_reason}，买入条件保持待触发"})
+                continue
+            if (d["side"] == "buy"
+                    and int(budget.get("orders", 0)) >= self.max_per_day > 0):
                 out["rejected"].append({"id": d["id"],
-                                        "why": "日内订单预算已用完（与规则引擎共用）"})
+                                        "why": "日内买入订单预算已用完（与规则引擎共用）"})
                 continue
             quote = q.get(d["symbol"])
             if not quote or not quote.get("price"):
@@ -608,7 +622,8 @@ class ConditionRunner:
             rec = {"id": d["id"], "symbol": d["symbol"], "side": d["side"], **res}
             if res.get("ok"):
                 out["filled"].append(rec)
-                if self.state is not None and not self.dry_run:
+                if (d["side"] == "buy" and self.state is not None
+                        and not self.dry_run):
                     budget = self.state.bump_budget(
                         day, 1, float(price) * int(res.get("volume") or 0))
             elif res.get("keep_armed"):
