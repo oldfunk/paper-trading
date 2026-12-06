@@ -2339,4 +2339,6 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 非交易日本来不写收盘 NAV：`check_nav` 先判 `is_trading_day`，
     非交易日返回 skip；交易日未到点 warn / 过点红语义不变；
   - `test_m3_verify_t54` 的“今天”改为最近交易日 + 新增周末 skip 用例；
-  - 相关测试 87 passed / 2 skipped；发布 v0.12.25。
+  - 相关测试 87 passed / 2 skipped；发布 v0.12.25；
+  - :8080 已部署 v0.12.25：release-gate **GO**（1185 passed / 13 skipped），
+    verify-instance **PASS** + 2 条非交易日 WARN。
