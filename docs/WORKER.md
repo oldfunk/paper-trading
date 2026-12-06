@@ -2435,4 +2435,8 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     `rq_intents` 支持 `detail.not_before`，`pending` 只返回到点子单；
   - Agent/规则/条件单 rqalpha 卖出接入切片；`sell_participation=0` 关闭；
   - 新增/扩展 `tests/test_liquidation_safety.py`（NAV% + 切片 + 队列 + 引擎）；
-  - 全量 **1197 passed / 13 skipped**；发布 v0.12.29；G2-6/7 标 done。
+  - 全量 **1197 passed / 13 skipped**；发布 v0.12.29；G2-6/7 标 done；
+  - :8080 部署 v0.12.29：release-gate **GO**（1197 passed / 13 skipped），
+    verify-instance **PASS**（开盘前 2 WARN）；
+  - 盘前副本最终排练：`cap@100k=10000`、`cap@1m=100000`；三笔 SELL
+    仍正常入队（ADV 远大于 10% 参与率，不触发切片），副本 orders 仍 54。

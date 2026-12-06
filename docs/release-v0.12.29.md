@@ -33,7 +33,10 @@
 - 新增/扩展 `tests/test_liquidation_safety.py`：NAV% 上限、切片总量/偏移、
   `pending(not_before)`、Agent/引擎切片入队；
 - 全量：**1197 passed / 13 skipped**；
-- 盘前副本排练：三笔 SELL 仍全部入队；切片关闭时单条，开启时按 ADV 拆。
+- `:8080` 部署 v0.12.29：release-gate **GO**（1197 passed / 13 skipped），
+  verify-instance **PASS**（开盘前 2 WARN）；
+- 盘前副本排练：`cap@100k=10000`、`cap@1m=100000`；三笔 SELL 仍全部入队
+  （ADV 远大于 10% 参与率，不触发切片）；切片关闭/开启路径均有测试。
 
 ## 边界
 
