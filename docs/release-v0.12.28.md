@@ -17,7 +17,9 @@
 ## 验收
 
 - 凌晨在 :8080 实测：版本/文件/cron/计划/health 全 OK，
-  上述三项为开盘前 WARN，脚本 **PASS**；
+  `minute_bars=0`、`prices_ready=False` 为开盘前 WARN，脚本 **PASS**；
+- :8080 部署 v0.12.28，release-gate **GO**（1192 passed / 13 skipped）；
+- 盘前副本排练：三笔 SELL 全部入 `rq_intents(queued)`，副本未新增 orders；
 - 纯验收脚本变更，不影响交易/账本/回测；全量测试基线仍
   **1192 passed / 13 skipped**。
 

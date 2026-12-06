@@ -2421,4 +2421,8 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - v0.12.27 部署后 00:10 验收：交易日 09:40 前 `minute_bars=0` /
     `prices_ready=False` / 分时不可用被判 FAIL；
   - 脚本加 `PREOPEN`（交易日 <09:40）：三项降 WARN；09:40 后恢复严格；
-  - 非交易日语义不变；纯验收脚本，无交易逻辑变更；发布 v0.12.28。
+  - 非交易日语义不变；纯验收脚本，无交易逻辑变更；发布 v0.12.28；
+  - :8080 部署 v0.12.28：release-gate **GO**（1192 passed / 13 skipped），
+    verify-instance **PASS** + 2 条开盘前 WARN；
+  - 盘前最终排练（副本）：`unfreeze_t1('2026-12-07')` 解冻 4 条，
+    三笔 SELL 全部入 `rq_intents(queued)`，副本 orders 仍 54（无新增）。
