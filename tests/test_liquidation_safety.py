@@ -15,6 +15,9 @@ sys.path.insert(0, str(ROOT))
 from paper_trading.agent import AgentConfig, AgentTrader  # noqa: E402
 from paper_trading.engine.conditional import ConditionalOrders  # noqa: E402
 from paper_trading.engine.rules import Intent  # noqa: E402
+from paper_trading.engine.sell_slicing import sell_slice_plan  # noqa: E402
+from paper_trading.integration.rq_engine.queue import enqueue, pending  # noqa: E402
+from paper_trading.risk.risk_manager import RiskManager  # noqa: E402
 from paper_trading.engine.runner import ConditionRunner, EngineRunner  # noqa: E402
 from paper_trading.engine.state import EngineState  # noqa: E402
 from paper_trading.models import Bar, Order, OrderType, Position, TradingConfig  # noqa: E402
@@ -45,6 +48,80 @@ def _pos(sym="600519", volume=1000):
     return Position(symbol=sym, total_volume=volume,
                     available_volume=volume, avg_cost=12.0,
                     last_update=datetime.now())
+
+
+# ---------------- G2-6：NAV% 单笔买入上限 ----------------
+
+def test_buy_order_cap_scales_with_nav_and_keeps_guardrails():
+    rm = RiskManager(max_single_order_value=500000.0,
+                     max_single_order_pct_nav=0.05,
+                     max_single_order_floor=5000.0,
+                     max_single_order_ceiling=500000.0)
+    assert rm.buy_order_cap(100000.0) == 5000.0       # floor
+    assert rm.buy_order_cap(1000000.0) == 50000.0     # 5%
+    assert rm.buy_order_cap(20000000.0) == 500000.0   # ceiling
+    # 旧口径：pct=0 时保持固定上限
+    old = RiskManager(max_single_order_value=30000.0)
+    assert old.buy_order_cap(1000000.0) == 30000.0
+
+
+# ---------------- G2-7：卖出切片 ----------------
+
+def test_sell_slice_plan_sums_to_total_and_staggers():
+    plan = sell_slice_plan(1000, adv=1000.0, participation=0.1,
+                           interval_min=5)
+    assert sum(v for v, _ in plan) == 1000
+    assert len(plan) == 10
+    assert [o for _, o in plan] == [i * 5 for i in range(10)]
+    # 不启用/无 ADV：保持整单
+    assert sell_slice_plan(1000, 0.0, 0.1) == [(1000, 0)]
+    assert sell_slice_plan(1000, 1000.0, 0.0) == [(1000, 0)]
+    # 零量/破整手
+    assert sell_slice_plan(0, 1000.0, 0.1) == []
+    assert sell_slice_plan(150, 1000.0, 0.1) == [(100, 0)]
+
+
+def test_queue_pending_respects_not_before():
+    import tempfile
+    db = str(Path(tempfile.mkdtemp()) / "q.db")
+    b1 = enqueue(db, "600519", "sell", 100, detail={"x": 1},
+                 not_before="2026-12-07T09:40:00", dedupe=False)
+    b2 = enqueue(db, "600519", "sell", 100, detail={"x": 2},
+                 not_before="2026-12-07T09:30:00", dedupe=False)
+    due = pending(db, now="2026-12-07T09:31:00")
+    assert [x["biz_id"] for x in due] == [b2]
+    later = pending(db, now="2026-12-07T09:41:00")
+    assert {x["biz_id"] for x in later} == {b1, b2}
+
+
+def test_agent_sell_slices_enqueue_with_delays(tmp_path, monkeypatch):
+    b = _bridge(tmp_path)
+    # 日线量 10000：10% = 1000，卖 2000 → 2 片
+    bars = [Bar(symbol="600519",
+                timestamp=datetime(2024, 1, 1) + timedelta(days=i),
+                open=12.9, high=13.0, low=12.8, close=12.9,
+                volume=10000) for i in range(30)]
+    t = AgentTrader(b, AgentConfig(max_orders_per_run=3,
+                                   max_order_value=20000.0,
+                                   sell_participation=0.1,
+                                   sell_slice_interval_min=5,
+                                   picks_enabled=False))
+    monkeypatch.setattr(t, "_executor_of", lambda: "rqalpha")
+    res = t._execute_actions(
+        actions=[{"action": "sell", "symbol": "600519", "volume": 2000,
+                  "price": None, "reason": "清仓"}],
+        summary="", symbols=["600519"], all_bars={"600519": bars},
+        latest_prices={"600519": 12.9}, cash=1000.0,
+        positions={"600519": _pos(volume=2000)}, nav_total=100000.0,
+        dry_run=False, mode="live", now="2026-12-07T09:30:00",
+        from_plan=True)
+    rec = res["decisions"][0]
+    assert rec.get("queued_rq") and len(rec.get("sell_slices") or []) == 2, rec
+    assert sum(x["volume"] for x in rec["sell_slices"]) == 2000
+    due = pending(b.broker.db_path, now="2026-12-07T09:31:00")
+    assert len(due) == 1
+    later = pending(b.broker.db_path, now="2026-12-07T09:36:00")
+    assert len(later) == 2
 
 
 # ---------------- Agent 执行层 ----------------
@@ -116,10 +193,10 @@ def test_buy_halt_reason_keeps_sell_only(tmp_path):
 
 # ---------------- 引擎规则执行层 ----------------
 
-def _seed_position(bridge):
+def _seed_position(bridge, volume=100):
     o = bridge.broker.submit_order(Order(
-        symbol="600519", direction=1, volume=100, order_type=OrderType.LIMIT,
-        limit_price=10.0))
+        symbol="600519", direction=1, volume=volume,
+        order_type=OrderType.LIMIT, limit_price=10.0))
     assert o.status.value == "filled"
     bridge.broker.unfreeze_t1(datetime.now() + timedelta(days=1))
 
@@ -164,6 +241,26 @@ def test_engine_sell_exempt_from_halt_and_buy_budget(tmp_path):
                              max_turnover=60000.0,
                              prices={"600519": 10.0})
     assert r_buy2.get("ok") is False and "买入" in r_buy2.get("why", "")
+
+
+def test_engine_large_sell_slices_into_queue(tmp_path):
+    bridge = _bridge(tmp_path)
+    _seed_position(bridge, volume=2000)
+    runner = EngineRunner(bridge, cfg={"rules": [], "executor": "rqalpha",
+                                      "enabled": True}, dry_run=False)
+    sell = Intent("r", "600519", "sell", "清仓", 12.9, all_out=True)
+    now = datetime(2026, 12, 7, 9, 30)
+    out = runner._execute(
+        {"id": "r", "action": {"all": True}}, sell,
+        {"price": 12.9, "prev_close": 12.9, "high": 13.0, "low": 12.8,
+         "volume": 10000}, now, "2026-12-07",
+        {"orders": 0, "turnover": 0.0}, cooldown=0, min_ticket=0.0,
+        max_orders=6, max_turnover=60000.0, prices={"600519": 12.9})
+    assert out.get("queued") and len(out.get("sell_slices") or []) == 2, out
+    due = pending(bridge.broker.db_path, now="2026-12-07T09:31:00")
+    assert len(due) == 1
+    later = pending(bridge.broker.db_path, now="2026-12-07T09:36:00")
+    assert len(later) == 2
 
 
 # ---------------- 条件单执行层 ----------------

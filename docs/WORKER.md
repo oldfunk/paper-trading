@@ -2426,3 +2426,13 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     verify-instance **PASS** + 2 条开盘前 WARN；
   - 盘前最终排练（副本）：`unfreeze_t1('2026-12-07')` 解冻 4 条，
     三笔 SELL 全部入 `rq_intents(queued)`，副本 orders 仍 54（无新增）。
+
+- [x] **T169 G2-6 风控预算规模化 + G2-7 卖出切片**（2026-12-07）：
+  - `RiskManager` 支持 `max_single_order_pct_nav/floor/ceiling`；
+    `cap=min(ceiling,max(floor,NAV×pct))`，pct=0 回旧固定上限；
+    现网 10%/5k/500k，AI prompt 用 `_prompt_order_cap` 显示实际上限；
+  - 新增 `engine/sell_slicing.py`：ADV 参与率切片、子单不丢量、offset 递增；
+    `rq_intents` 支持 `detail.not_before`，`pending` 只返回到点子单；
+  - Agent/规则/条件单 rqalpha 卖出接入切片；`sell_participation=0` 关闭；
+  - 新增/扩展 `tests/test_liquidation_safety.py`（NAV% + 切片 + 队列 + 引擎）；
+  - 全量 **1197 passed / 13 skipped**；发布 v0.12.29；G2-6/7 标 done。

@@ -55,7 +55,11 @@ strategy:
   #   rsi_zone: 0.4
 
 risk:
-  max_single_order_value: 30000.0
+  max_single_order_value: 500000.0   # 绝对上限护栏（pct_nav 生效时由 pct/ceiling 决定）
+  # G2-6：单笔买入 = min(ceiling, max(floor, NAV × pct))；0=沿用固定上限
+  max_single_order_pct_nav: 0.10
+  max_single_order_floor: 5000.0
+  max_single_order_ceiling: 500000.0
   max_position_pct: 0.3
   max_total_position_pct: 0.95
   max_drawdown_pct: 0.20
@@ -64,7 +68,10 @@ risk:
 agent:
   enabled: true
   max_orders_per_run: 3
-  max_order_value: 20000.0
+  max_order_value: 500000.0   # 绝对护栏；实际单笔由 risk.NAV% 约束
+  # G2-7：卖出切片（ADV 参与率；0=不切片）；只影响 rqalpha 子单节奏
+  sell_participation: 0.10
+  sell_slice_interval_min: 5
   daily_loss_halt_pct: 0.05
   llm_timeout: 240.0
   llm_retries: 1

@@ -121,6 +121,9 @@ class AgentConfig:
     enabled: bool = True
     max_orders_per_run: int = 3
     max_order_value: float = 20000.0
+    # G2-7：卖出切片（ADV 参与率；0=不切片）。只影响 rqalpha 子单节奏。
+    sell_participation: float = 0.10
+    sell_slice_interval_min: int = 5
     daily_loss_halt_pct: float = 0.05  # 累计浮亏超此比例，当天停手
     llm_timeout: float = 120.0  # 决策上下文大，放宽单次超时
     llm_retries: int = 1  # 仅超时重试一次，其他错误直接失败
@@ -514,6 +517,16 @@ class AgentTrader:
                 "metrics": h.get("metrics") or {},
                 "stale": h.get("stale"),
                 **({"reason": h.get("reason")} if h.get("reason") else {})}
+
+    def _prompt_order_cap(self, symbols: list[str]) -> float:
+        """给 AI 看的实际单笔买入上限（G2-6：agent 护栏 ∩ risk NAV%）。"""
+        try:
+            nav = self.bridge.broker.get_nav(
+                self.bridge.price_map(symbols)).total_value
+        except Exception:                   # noqa: BLE001 - 取不到退回护栏
+            nav = 0.0
+        return min(float(self.cfg.max_order_value),
+                   self.bridge.risk.buy_order_cap(float(nav)))
 
     def _alloc_snapshot(self, nav_total: float) -> dict:
         from paper_trading.strategy.allocation import allocations_payload
@@ -1095,14 +1108,14 @@ class AgentTrader:
         prompt = USER_TMPL.format(
             pool="、".join(symbols),
             max_orders=self.cfg.max_orders_per_run,
-            max_order_value=int(self.cfg.max_order_value),
+            max_order_value=int(self._prompt_order_cap(symbols)),
             candidates=self._cand_txt(candidates)
             + ("\n" + self._picks_txt(picks) if picks else ""),
             signals=ref_txt,
             scheme=self._scheme_txt(),
             context=_json.dumps(ctx, ensure_ascii=False))
         system = (TRADER_SYSTEM.format(
-            max_order_value=int(self.cfg.max_order_value),
+            max_order_value=int(self._prompt_order_cap(symbols)),
             max_orders=self.cfg.max_orders_per_run,
             max_conditions=int(self.cfg.max_conditions),
             condition_max_days=int(self.cfg.condition_max_days),
@@ -1447,14 +1460,14 @@ class AgentTrader:
         prompt = USER_TMPL.format(
             pool="、".join(symbols),
             max_orders=self.cfg.max_orders_per_run,
-            max_order_value=int(self.cfg.max_order_value),
+            max_order_value=int(self._prompt_order_cap(symbols)),
             candidates=self._cand_txt(candidates)
             + ("\n" + self._picks_txt(picks) if picks else ""),
             signals=ref_txt,
             scheme=self._scheme_txt(),
             context=_json.dumps(ctx, ensure_ascii=False))
         system = TRADER_SYSTEM.format(
-            max_order_value=int(self.cfg.max_order_value),
+            max_order_value=int(self._prompt_order_cap(symbols)),
             max_orders=self.cfg.max_orders_per_run,
             max_conditions=int(self.cfg.max_conditions),
             condition_max_days=int(self.cfg.condition_max_days),
@@ -1807,11 +1820,15 @@ class AgentTrader:
                 # 母策略闸门（2026-11-19）：signal 非 BUY / 现价不在买入区间 / 分析过期
                 # 一律拒绝。实测事故：计划买入 601899（母分析 HOLD、区间 8-12、现价 23.88）。
                 rec["status"] = f"拒绝：{why_mother}"
-            elif act == "buy" and vol * px > self.cfg.max_order_value:
-                # 单笔金额上限只限买入（控制新增敞口）；清仓/止损卖出按可用
-                # 持仓执行，不能被 2 万元上限卡住（2026-12-07 计划 #37：
-                # 002192 600 股 ≈2.5 万，曾会被“超单笔上限”拒掉）。
-                rec["status"] = f"拒绝：超单笔上限{int(self.cfg.max_order_value)}元"
+            elif act == "buy" and vol * px > min(
+                    self.cfg.max_order_value,
+                    b.risk.buy_order_cap(float(nav_total))):
+                # 单笔金额上限只限买入；有效上限 = min(agent 护栏,
+                # risk 的 NAV% 上限)。卖出/清仓不在此列（2026-12-07 计划 #37:
+                # 002192 600 股 ≈2.5 万，曾被 2 万上限拒掉）。
+                _cap = min(self.cfg.max_order_value,
+                           b.risk.buy_order_cap(float(nav_total)))
+                rec["status"] = f"拒绝：超单笔上限{int(_cap)}元"
             elif act == "buy" and n_orders >= self.cfg.max_orders_per_run:
                 # 单轮上限只约束买入；卖出/清仓不占该预算。
                 rec["status"] = "拒绝：超单轮买入笔数上限"
@@ -1865,11 +1882,43 @@ class AgentTrader:
                                 source="rqalpha-agent")
                         from paper_trading.integration.rq_engine.queue import enqueue
 
-                        biz = enqueue(str(b.broker.db_path), sym, act, vol,
-                                      rule_ref=f"agent:{str(reason)[:24]}",
-                                      detail={"price": px, "via": "agent_tick"})
-                        rec["status"] = f"已入意图队列（新线执行）：{biz}"
-                        rec["queued_rq"] = True
+                        if act == "sell" and self.cfg.sell_participation > 0:
+                            from paper_trading.engine.sell_slicing import (
+                                average_volume, sell_slice_plan)
+                            adv = average_volume(bars, 20)
+                            plan = sell_slice_plan(
+                                vol, adv, self.cfg.sell_participation,
+                                interval_min=self.cfg.sell_slice_interval_min)
+                        else:
+                            plan = [(vol, 0)]
+                        if len(plan) > 1:
+                            base = datetime.fromisoformat(str(now))
+                            bizs = []
+                            for i, (child, offset) in enumerate(plan, 1):
+                                nb = (base + timedelta(minutes=offset)).isoformat(
+                                    timespec="seconds")
+                                biz = enqueue(
+                                    str(b.broker.db_path), sym, act, child,
+                                    rule_ref=f"agent:{str(reason)[:24]}",
+                                    detail={"price": px, "via": "agent_tick",
+                                            "slice": f"{i}/{len(plan)}",
+                                            "parent_volume": vol},
+                                    not_before=nb, dedupe=False)
+                                bizs.append((child, offset, biz))
+                            rec["status"] = (f"已入意图队列（卖出切片 "
+                                             f"{len(plan)} 笔，按 ADV "
+                                             f"{self.cfg.sell_participation:.0%} 跨 tick）："
+                                             + "、".join(f"{c}@{o}m" for c, o, _ in bizs))
+                            rec["queued_rq"] = True
+                            rec["sell_slices"] = [{"volume": c, "offset_min": o,
+                                                   "biz_id": z}
+                                                  for c, o, z in bizs]
+                        else:
+                            biz = enqueue(str(b.broker.db_path), sym, act, vol,
+                                          rule_ref=f"agent:{str(reason)[:24]}",
+                                          detail={"price": px, "via": "agent_tick"})
+                            rec["status"] = f"已入意图队列（新线执行）：{biz}"
+                            rec["queued_rq"] = True
                         if act == "buy":
                             n_orders += 1
                         if act == "buy" and _alloc_weights:

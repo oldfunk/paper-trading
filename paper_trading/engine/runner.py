@@ -435,8 +435,25 @@ class EngineRunner:
                 getattr(getattr(self.b, "data_db", None), "db_path", None)
             if not db:
                 return {"ok": False, "why": "rq 执行器缺账本路径（配置错误）"}
-            enqueue(db, sym, side, volume, rule_ref=f"rule:{rid}",
-                    detail={"price": price, **detail})
+            # G2-7：卖出按 ADV 参与率切片；买入/小额保持单条意图。
+            slices = None
+            if side == "sell":
+                from paper_trading.engine.sell_slicing import (
+                    average_volume, enqueue_sell_plan)
+                agent_cfg = getattr(self.b, "agent_cfg", None)
+                rate = float(getattr(agent_cfg, "sell_participation", 0.0) or 0.0)
+                if rate > 0:
+                    adv = average_volume(
+                        self.b.bar_source.get_bars(sym, limit=20), 20)
+                    slices = enqueue_sell_plan(
+                        db, sym, volume, adv, rate, now.isoformat(
+                            timespec="seconds"),
+                        int(getattr(agent_cfg, "sell_slice_interval_min", 5) or 5),
+                        rule_ref=f"rule:{rid}",
+                        detail={"price": price, **detail})
+            if not slices:
+                enqueue(db, sym, side, volume, rule_ref=f"rule:{rid}",
+                        detail={"price": price, **detail})
             _hb.touch("engine", ok=True, detail=f"rq-enqueue {rid}:{sym}:{side}")
             self.state.log_trigger(now.isoformat(), day, rid, sym, side,
                                    "queued_rq", {**detail, "volume": volume})
@@ -451,8 +468,13 @@ class EngineRunner:
             # 限额在 rqalpha 底座下形同虚设（2026-11-04 复核 d1a487d 时照出）。
             if side == "buy":
                 self.state.bump_budget(day, 1, amount)
-            return {"ok": True, "queued": True,
-                    "why": "已交 rq 引擎队列（下一跳 ≤5 分钟执行）"}
+            out = {"ok": True, "queued": True,
+                   "why": "已交 rq 引擎队列（下一跳 ≤5 分钟执行）"}
+            if slices and len(slices) > 1:
+                out["why"] = (f"已交 rq 引擎队列（卖出切片 {len(slices)} 笔，"
+                              f"按 ADV 参与率跨 tick）")
+                out["sell_slices"] = slices
+            return out
         res = self.b.broker.submit_order(order)
         st = res.status.value
         self.state.log_trigger(now.isoformat(), day, rid, sym, side, st,
@@ -709,12 +731,35 @@ class ConditionRunner:
             db = getattr(self.b.broker, "db_path", None)
             if not db:
                 return {"ok": False, "why": "rq 执行器缺账本路径（配置错误）"}
-            enqueue(db, sym, side, volume, rule_ref=f"cond:{d['id']}",
-                    detail={"price": price, "cond": f"{d['cond_type']}{d['cond_value']}"})
+            slices = None
+            if side == "sell":
+                from paper_trading.engine.sell_slicing import (
+                    average_volume, enqueue_sell_plan)
+                agent_cfg = getattr(self.b, "agent_cfg", None)
+                rate = float(getattr(agent_cfg, "sell_participation", 0.0) or 0.0)
+                if rate > 0:
+                    adv = average_volume(
+                        self.b.bar_source.get_bars(sym, limit=20), 20)
+                    slices = enqueue_sell_plan(
+                        db, sym, volume, adv, rate,
+                        now.isoformat(timespec="seconds"),
+                        int(getattr(agent_cfg, "sell_slice_interval_min", 5) or 5),
+                        rule_ref=f"cond:{d['id']}",
+                        detail={"price": price,
+                                "cond": f"{d['cond_type']}{d['cond_value']}"})
+            if not slices:
+                enqueue(db, sym, side, volume, rule_ref=f"cond:{d['id']}",
+                        detail={"price": price,
+                                "cond": f"{d['cond_type']}{d['cond_value']}"})
             self.orders.mark(d["id"], "queued_rq", price,
                              {"volume": volume, "why": "交 rq 引擎队列"}, now)
-            return {"ok": True, "queued": True,
-                    "why": "条件触发，已交 rq 引擎队列（下一跳 ≤5 分钟执行）"}
+            out = {"ok": True, "queued": True,
+                   "why": "条件触发，已交 rq 引擎队列（下一跳 ≤5 分钟执行）"}
+            if slices and len(slices) > 1:
+                out["why"] = (f"条件触发，已交 rq 引擎队列（卖出切片 "
+                              f"{len(slices)} 笔）")
+                out["sell_slices"] = slices
+            return out
         res = self.b.broker.submit_order(order)
         st = res.status.value
         if st != "filled":
