@@ -2416,3 +2416,9 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - Condition：熔断时买条件保持 armed，卖条件继续；卖条件不占买入预算；
   - 新增 `tests/test_liquidation_safety.py` 6 项；全量 **1192 passed / 13 skipped**；
   - 发布 v0.12.27；G2-5 标 done，G2-6/7 仍待做（NAV/ADV + 切片）。
+
+- [x] **T168 verify-instance 交易日开盘前不假红**（2026-12-07）：
+  - v0.12.27 部署后 00:10 验收：交易日 09:40 前 `minute_bars=0` /
+    `prices_ready=False` / 分时不可用被判 FAIL；
+  - 脚本加 `PREOPEN`（交易日 <09:40）：三项降 WARN；09:40 后恢复严格；
+  - 非交易日语义不变；纯验收脚本，无交易逻辑变更；发布 v0.12.28。
