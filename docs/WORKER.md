@@ -2547,3 +2547,7 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     audit :8080 0 fail/1 warn、:8081 0 fail/2 warn（已知）；
   - 生产不在夜间强制轮换（会打断用户浏览器口令），演练用 /tmp 副本；
   - 新增 2 项测试；全量 **1216 passed / 13 skipped**；发布 v0.12.36。
+  - :8080 部署 v0.12.36：release-gate **GO**、verify **PASS**；
+  - 轮换演练（/tmp 副本）：`rotated=True`、新口径文件一致、旧口令 `_admin_ok=False`、
+    新口令 `True`、provider Key 保留、副本权限 0600；
+  - :8081 vendor v0.12.36（母本地 commit `454a0ae`）：m3 red=0、verify **PASS**。
