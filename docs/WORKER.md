@@ -2589,3 +2589,9 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     - `vwap_dev`：IS 第 1 名 +2.88% → OOS **-2.85%**，0/5 正超额 → reject；
     - 结论：当前证据不支持写生产；文档 `docs/research-intraday-20261208.md`；
     - G3-5 关闭，继续积累样本按月重跑。
+
+- [x] **T183 rq worker 超时可配**（2026-12-08）：
+  - 真实研究 8 票在 600s 硬上限处 `TimeoutExpired`；
+  - `PT_RQ_WORKER_TIMEOUT`（秒，下限 30，默认 600，非法回退）仅用于研究/优化；
+  - 新增 1 项测试；全量 **1219 passed / 13 skipped**；发布 v0.12.40；
+  - 三票真实研究结论见 `docs/research-intraday-20261208.md`（均 reject）。
