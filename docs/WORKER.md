@@ -2533,3 +2533,7 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     与权重；空值/无行归“未知”，母库不可用显式 `available=false`；
   - 动量暂不做：母库无稳定动量字段，等提供后再扩；
   - 新增 3 项测试；全量 **1214 passed / 13 skipped**；发布 v0.12.35。
+  - :8080 已部署 v0.12.35：release-gate **GO**、verify **PASS**；`/api/report`
+    `benchmarks` 3 个、`style_exposure` available（持仓 4/4 已知）；
+  - :8081 已 vendor v0.12.35（母本地 commit `47107a5`）：m3 red=0、
+    verify **PASS**。
