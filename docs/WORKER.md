@@ -2570,3 +2570,10 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 新增 1 项测试；全量 **1217 passed / 13 skipped**；发布 v0.12.38。
   - :8080 部署 v0.12.38：release-gate **GO**、verify **PASS**；
   - :8081 vendor v0.12.38（母本地 commit `97d08f1`）：m3 red=0、verify **PASS**。
+
+- [x] **T181 影子参与率 30 天观察（G2-4 材料，只读）**（2026-12-08）：
+  - `matching shadow --days 30`：21 笔买入 / 11 个交易日，单笔最大 17,896 元；
+  - 影子“本应拒” **0 笔**（缺参考量会 fail-closed 记录，故 0=全部通过）；
+  - 结论：当前规模下 5% 参与率零行为变化，但没有接近上限样本；
+    建议保持 `max_volume_participation=0`，等大单/低流动性样本再拍板；
+  - 文档 `docs/shadow-observation-20261208.md`；不改配置。
