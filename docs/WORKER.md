@@ -2595,3 +2595,5 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - `PT_RQ_WORKER_TIMEOUT`（秒，下限 30，默认 600，非法回退）仅用于研究/优化；
   - 新增 1 项测试；全量 **1219 passed / 13 skipped**；发布 v0.12.40；
   - 三票真实研究结论见 `docs/research-intraday-20261208.md`（均 reject）。
+  - :8080 部署 v0.12.40：release-gate **GO**、verify **PASS**；
+  - :8081 vendor v0.12.40（母本地 commit `ffb845f`）：m3 red=0、verify **PASS**。
