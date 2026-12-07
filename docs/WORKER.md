@@ -2568,3 +2568,5 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     value 型超限截断并写 `value_original`；显式 volume 超限拒挂；
   - 避免“挂得上、触发必拒”的条件单噪音，卖出条件不受影响；
   - 新增 1 项测试；全量 **1217 passed / 13 skipped**；发布 v0.12.38。
+  - :8080 部署 v0.12.38：release-gate **GO**、verify **PASS**；
+  - :8081 vendor v0.12.38（母本地 commit `97d08f1`）：m3 red=0、verify **PASS**。
