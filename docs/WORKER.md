@@ -2509,4 +2509,9 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     条件单/ rqalpha 意图全链路写入；`strategy_attribution` 优先 fill.strategy；
   - 新增 `test_startup_hardening_t3.py` 4 项、策略归属 3 项；修正
     `test_schedule` 子进程显式绝对 DB；
-  - 全量 **1209 passed / 13 skipped**；发布 v0.12.33；收盘后部署。
+  - 全量 **1209 passed / 13 skipped**；发布 v0.12.33；收盘后部署；
+  - :8080 已部署 v0.12.33：release-gate **GO**（1209 passed / 13 skipped），
+    verify-instance **PASS**（次日开盘前 2 WARN）；
+  - :8081 已 vendor v0.12.33（母本地 commit `3662ec0`）：m3 **red=0**、
+    ops 0 red、verify-instance **PASS**；
+  - 两份 12-08 计划（#38/#30）均无买卖动作（全 hold），重点只确认无意外下单。
