@@ -196,6 +196,8 @@
     规模/估值分桶（G3-2 done）；风格缺失显式未知，动量待母库字段。
 - [x] 参数研究流程固化：样本内选择 → 样本外检验 → 前向模拟；禁止把网格第一名直接写生产。
   2026-11-28：`strategy research` + `docs/research-process.md`；前向仍 pending，不自动写配置。
+  2026-12-08：分钟历史 ≥20 天，真实日内样本外研究完成（minute_ma/vwap_dev 均 reject），
+  见 `docs/research-intraday-20261208.md`；仍不自动写配置。
 
 ## 3. M3 — 策略与组合
 
