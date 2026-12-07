@@ -2486,3 +2486,13 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     today_pnl=417.80）；ops **0 red/0 warn**；m3 **10 green/1 warn/0 red**
     （warn=NAV 未到 21:10 收盘窗口）；
   - 收盘后复核上述买入条件是否应撤销/调整参数。
+
+- [x] **T174 修 :8081 m3 engine 心跳假红**（2026-12-07）：
+  - :8081 m3 red：`heartbeat 应跳未跳 ['engine']`，但 ops 心跳全绿、
+    服务 active；根因是 :8081 `engine.enabled=false / executor=legacy`
+    本来不跑规则引擎，m3 仍要求 engine 300s 心跳；
+  - `check_heartbeat` 增加 `engine_enabled`：false 时移除 engine 阈值并
+    标注；true 时保持严格；None fail-closed；
+  - `verify_all`/`daily_check`/CLI 贯通 `engine.enabled`；
+  - 新增 `tests/test_m3_heartbeat_disabled.py` 2 项；全量 **1202 passed / 13 skipped**；
+  - 发布 v0.12.32；随后 vendor 到母项目并复核 :8081。
