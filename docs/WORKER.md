@@ -2562,3 +2562,9 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - :8080 部署 v0.12.37：release-gate **GO**、verify **PASS**、ops 0 red；
   - :8081 vendor v0.12.37（母本地 commit `19cd1e4`）：m3 red=0、verify **PASS**；
   - 撤销后 :8080 armed 仅剩卖出 183/184/185。
+
+- [x] **T180 买入条件挂单预裁**（2026-12-08）：
+  - `_arm_conditions` 入库前取 `min(agent.max_order_value, NAV% 上限)`：
+    value 型超限截断并写 `value_original`；显式 volume 超限拒挂；
+  - 避免“挂得上、触发必拒”的条件单噪音，卖出条件不受影响；
+  - 新增 1 项测试；全量 **1217 passed / 13 skipped**；发布 v0.12.38。
