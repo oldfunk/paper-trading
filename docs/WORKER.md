@@ -2598,3 +2598,11 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 三票真实研究结论见 `docs/research-intraday-20261208.md`（均 reject）。
   - :8080 部署 v0.12.40：release-gate **GO**、verify **PASS**；
   - :8081 vendor v0.12.40（母本地 commit `ffb845f`）：m3 red=0、verify **PASS**。
+
+- [x] **T184 G4-1 每日巡检收口**（2026-12-08）：
+  - 解析 :8080/:8081 `logs/ops.log`：2026-11-28 ~ 12-07 连续 10 天 `red=0`，
+    其中 6 个交易日（11-30、12-01~04、12-07），满足“≥5 个交易日误报为 0”；
+  - 两实例仅 `qfq` 告警（已知数据口径，需人工看趋势，不是巡检故障）；
+  - `m3 daily-check` 当前：cond_chain armed=3 / cancelled=12 / expired=143，
+    `cond_loop` green，开盘前无异常；
+  - 巡检 cron（21:10 备份 + 21:20 ops）保持；G4-1 关闭。

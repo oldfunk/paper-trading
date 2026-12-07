@@ -106,7 +106,7 @@ G2-4 未观察/未拍板不改默认成交行为；G3 未拍板不动数据口�
 
 | ID | 状态 | 任务 | 交付/验收 |
 |---|---|---|---|
-| G4-1 | in_progress | 两套实例每日巡检 | 已装 21:10 备份 + 21:20 ops（:8080/:8081）；连续 5 个交易日误报为 0（周末假红按 v0.12.25 口径 skip） |
+| G4-1 | done | 两套实例每日巡检 | v0.12.40 前已完成：`logs/ops.log` 显示 :8080/:8081 **11-28~12-07 连续 10 天 red=0**（其中 6 个交易日 ≥5）；仅 qfq 告警为已知数据口径项；21:10 备份 + 21:20 ops cron 均在跑 |
 | G4-2 | done | 恢复演练制度化 | v0.12.31 前跑 :8080 `ledger drill`：7 表行数全匹配（account/positions/orders/fills/nav/op_log/risk_state）；生产恢复仍需停服务+人工核对钱类 |
 | G4-3 | done | 安全治理 | v0.12.36：`security rotate-token` 轮换写口令（旧口令立即失效）；`security review` 演练记录；外部身份复核（两实例均 `nec`、secrets 0600）；:8080 0 fail/1 warn，:8081 0 fail/2 warn（已知）。剩余告警外发另见 G4-4 |
 | G4-4 | pending | 告警外发（可选） | 目前 cron 日志 + 退出码 + `ops_status.json`；用户明确要 webhook/邮件再单独接，不提前扩 |
