@@ -16,6 +16,10 @@
 
 ## 2. 默认规则（AI 必须遵守，框架风控另有一层）
 
+0. **周频调仓（立项口径）**：日频观察/选股，常规买入/换股只在**每周调仓日**
+   执行（默认周一，遇假日顺延到本周下一个交易日）；非调仓日只允许持有、
+   止损、止盈、论点破坏卖出，不得新开仓或挂买入条件。持有目标 **10–30 个
+   交易日**；未满 10 个交易日的常规换股卖出不合格（硬止损/止盈/论点破坏除外）。
 1. **趋势**：收盘 > MA20 且 MA20 > MA60（或 MA20 斜率向上）；高于 MA20 超过 5% 不追。
 2. **质量/估值**：ROE 5 年均值 ≥8%，PE ≤35 或低于行业，负债率 ≤70%，经营现金流为正；ST/停牌不碰。
 3. **相对强度**：20 日涨幅不低于沪深300，或放量突破 20 日新高；都没有时宁可 hold。
@@ -30,10 +34,13 @@
 | 位置 | 内容 |
 |---|---|
 | `paper_trading/strategy/general_playbook.py` | `GENERAL_RULES`（唯一真相源） |
+| `paper_trading/strategy/cadence.py` | 本周调仓日判定（默认周一，遇假日顺延） |
+| `paper_trading/agent/loop.py` | `rebalance_enabled/rebalance_weekday/min_holding_days` 执行闸；买卖/条件单/持有期校验 |
+| `paper_trading/agent/prompts.py` | 周频节奏、`exit_type`、持有期说明 |
 | `paper_trading/strategy/schemes.py` | `general` 方案：title/desc/signal 20/60/rules |
 | `paper_trading/agent/prompts.py` | `SCHEME_TMPL` 注入 `{rules}` |
 | `paper_trading/agent/loop.py` | `_scheme_txt()` 把方案规则送进 AI prompt |
-| `config.yaml` | `strategy.short_window: 20`、`long_window: 60`（fallback 对齐） |
+| `config.yaml` | `agent.rebalance_enabled=true / rebalance_weekday=0 / min_holding_days=10`；`strategy.short_window: 20`、`long_window: 60` |
 
 ## 4. 边界：默认 ≠ 强加
 
@@ -45,9 +52,18 @@
 ## 5. 验收
 
 - `general` 方案 `signal=20/60`，prompt 含 `方案规则` 与完整手册；
-- 全量测试全绿；
-- 生产 `TradingBridge.strategy` 为 `CompositeStrategy(ma_cross)`，内层 `MACrossStrategy` 为 **MA20/60**；
-- 下一次计划（11-30 晚生成 12-01 计划）使用新默认；已存在的计划 #32 不受影响。
+- 周频闸：`tests/test_rebalance_cadence.py` 覆盖调仓日/节假日、非调仓日买入拒绝、
+  最短持有期、止损例外、条件单买入拒绝；
+- 配置三层接线：`agent.rebalance_enabled / rebalance_weekday / min_holding_days`
+  同时出现在 `config.yaml`、`utils/config.py`、`AgentConfig`，`wiring_audit` 无断层；
+- 全量测试全绿。
+
+## 7. 周频调仓边界
+
+- `agent.rebalance_enabled=false` 可完全回到旧行为；
+- 代码默认 `false` 仅为兼容回测/测试；生产 `config.yaml` 显式 `true`；
+- 已存在的旧买入条件不会自动撤销，上线前需人工复核；
+- 详细设计与执行闸见 `docs/strategy-cadence-weekly.md`。
 
 ## 6. 未做 / 后续
 

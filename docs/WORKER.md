@@ -2608,3 +2608,18 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - `m3 daily-check` 当前：cond_chain armed=3 / cancelled=12 / expired=143，
     `cond_loop` green，开盘前无异常；
   - 巡检 cron（21:10 备份 + 21:20 ops）保持；G4-1 关闭。
+
+- [x] **T185 周频调仓（立项口径回正）**（2026-12-09，未发版/未部署）：
+  - 立项口径：日频选股 + 周复盘调仓、持有 10–30 个交易日；实际 2.4 个月
+    56 笔成交、换手约 4.8x NAV，明显偏日频；
+  - 新增 `strategy/cadence.py`：本周调仓日（默认周一，遇假日顺延；周五休市
+    回退到本周最后交易日）；
+  - `AgentConfig` + `config.yaml`：`rebalance_enabled=true`、
+    `rebalance_weekday=0`、`min_holding_days=10`（三层接线，wiring 无断层）；
+  - `_execute_actions`：非调仓日 buy 直接拒；非调仓日常规 sell 拒；未满
+    最短持有期的常规 sell 拒；`exit_type` 落审计；止损/止盈/论点破坏/
+    时间止损/母策略 AVOID 不受限；
+  - `_arm_conditions`：非调仓日拒绝新挂买入条件，卖出条件照常；
+  - prompt/默认手册：周频节奏、10–30 日、`exit_type`、调仓日/维护日说明；
+  - 新增 `tests/test_rebalance_cadence.py` 4 项；全量 **1223 passed / 13 skipped**；
+  - **按用户要求不 bump 版本/不打 tag/不发 Release/不部署**，待显式发版指令。

@@ -140,6 +140,9 @@ def load_config(path: str | Path = "config.yaml") -> dict[str, Any]:
             "news_limit": int(agent.get("news_limit", 12)),
             "news_timeout_sec": float(agent.get("news_timeout_sec", 15.0)),
             "health_policy": str(agent.get("health_policy", "advisory")).strip().lower(),
+            "rebalance_enabled": bool(agent.get("rebalance_enabled", False)),
+            "rebalance_weekday": int(agent.get("rebalance_weekday", 0)),
+            "min_holding_days": int(agent.get("min_holding_days", 10)),
             "summary_rework_attempts": max(
                 0, int(agent.get("summary_rework_attempts", 1))),
             # 安全门禁（v0.7.6：漏白名单 = config 写了也失效，见 wiring_audit）
