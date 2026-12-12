@@ -54,9 +54,9 @@ python scripts/repo_hygiene.py --strict
 
 ## 6. 2026-12-12 清理记录
 
-- 子项目远端已合并的 43 个历史分支已删除；保留未合并的 4 个；
+- 子项目远端已合并的 43 个历史分支已删除；保留未合并的 3 个；
 - 本地 `secrets.local.json`、`data.db`、`paper_account.db`、`logs/`、
   `backups/`、`var/`、`run_t104b.txt` 等均已被 `.gitignore` 忽略，
   不在 `git ls-files`；
 - 无密钥历史提交（`git log --all -- secrets.local.json` 为空）；
-- 当前 `git ls-files` 454 个文件，最大 1.4MB（文档截图），无 >5MB 文件。
+- 当前 `git ls-files` 457 个文件，最大 1.4MB（文档截图），无 >5MB 文件。

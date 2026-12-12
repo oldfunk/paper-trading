@@ -2704,3 +2704,10 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 远端清理：删除 43 个已合并历史分支；保留 main + 3 个未合并分支；
   - 两实例同 tag v0.12.43；:8080 自主；:8081 价值 + local
     `min_holding_days=120`；发布记录见 `docs/release-v0.12.43.md`。
+  - :8080 release-gate **GO**（repo hygiene PASS、1234 tests）、verify **PASS**；
+  - :8081 vendor v0.12.43（母本地 commit `755443d`）；`agent.local.yaml`
+    `rebalance_enabled=true / weekday=0 / min_holding_days=120`；
+    价值手册 6–12 月/3–5 年、`value_cards.analysis` 可用；m3 red=0、
+    verify **PASS**；
+  - `value-scorecard` 实测可用（769 条 outcome；BUY/AVOID/HOLD 分组；
+    最新信号 27 只：1 BUY/5 HOLD/12 AVOID/9 空）。

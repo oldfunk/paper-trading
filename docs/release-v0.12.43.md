@@ -45,3 +45,12 @@
 - :8080 保持自主；:8081 价值 + `agent.local.yaml`
   `rebalance_enabled=true / min_holding_days=120`；
 - 发布后观察：周验证信号成绩单、月归因、季度策略评审。
+
+## 5. 发布结果
+
+- :8080 release-gate **GO**（repo hygiene PASS、tests 1234）、verify **PASS**；
+- :8081 vendor v0.12.43（母本地 commit `755443d`）、m3 red=0、verify **PASS**；
+- :8081 `agent.local.yaml`：`rebalance_enabled=true / weekday=0 /
+  min_holding_days=120`；价值手册 6–12 月/3–5 年；`value_cards.analysis` 可用；
+- `strategy value-scorecard` 实测：769 条 outcome，按 BUY/AVOID/HOLD 分组；
+  最新信号 27 只（1 BUY/5 HOLD/12 AVOID/9 空）。
