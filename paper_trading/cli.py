@@ -1011,6 +1011,7 @@ class TradingBridge:
                                 "只作参考，不是命令；样本不足时 available=false。",
                 "recent_ops": "操作流水（含同步/问答/决策记录，不等于成交）。",
                 "value_view": "Stock Dashboard 只读富化（基本面/财务摘要/股息/论点/筛选/大盘/追踪），仅供参照。",
+                "value_cards": "只读价值研究卡（PE/PB 池内分位、股息率、ROE/现金流、目标价折价/安全边际）；不直接下单。",
                 "data_provenance": "每个富化接口的数据来源与新鲜度（source/asof/stale）。"
                                     "source 以 mother: 开头=母库表，local: 开头=子项目自有管线，"
                                     "unavailable=两边都没有（缺失不代表 0，禁止臆测）。",
@@ -1071,6 +1072,16 @@ class TradingBridge:
             pass
         if enrichment:
             out["value_view"] = enrichment
+        # :8081 母价值策略：附加只读价值研究卡（估值分位/股息/质量/安全边际）
+        if str(getattr(self.scheme, "source", "")) == "mother":
+            try:
+                from paper_trading.strategy.value_cards import build_value_cards
+
+                out["value_cards"] = build_value_cards(symbols, mother=_mother)
+            except Exception as exc:            # noqa: BLE001 - 研究卡失败不阻断
+                out["value_cards"] = {"available": False,
+                                      "reason": f"{type(exc).__name__}: {exc}",
+                                      "items": []}
         # 组合级约束（供 AI 决策遵守；母库缺 sector 时如实标注 unavailable）
         try:
             pos_list = st.get("positions") or []
@@ -1590,6 +1601,11 @@ def main() -> None:
     strategy_cal.add_argument("--since", default=None,
                               help="只统计该日期之后的样本 YYYY-MM-DD")
     strategy_cal.add_argument("--json", action="store_true")
+    strategy_value = strategy_sub.add_parser(
+        "value-cards", help="价值研究卡（只读：估值/股息/质量/安全边际）")
+    strategy_value.add_argument("--symbols", nargs="*", default=None,
+                                help="缺省=股票池+持仓")
+    strategy_value.add_argument("--json", action="store_true")
     strategy_research = strategy_sub.add_parser(
         "research", help="参数研究（样本内→样本外→前向占位；不自动写生产）")
     strategy_research.add_argument("--grid", default="ma_cross",
@@ -2518,6 +2534,18 @@ def main() -> None:
                     benchmark=str(getattr(args, "benchmark", "sh000300")
                                   or "sh000300"),
                     since=getattr(args, "since", None))
+                emit(out, ok=bool(out.get("available")),
+                     error=None if out.get("available") else out.get("reason"))
+                if not out.get("available"):
+                    sys.exit(3)
+            elif cmd == "value-cards":
+                from paper_trading.strategy.value_cards import build_value_cards
+
+                syms = getattr(args, "symbols", None)
+                if not syms:
+                    syms = sorted({str(s) for s in getattr(bridge, "stock_pool", [])}
+                                  | {p.symbol for p in bridge.broker.get_all_positions()})
+                out = build_value_cards(syms)
                 emit(out, ok=bool(out.get("available")),
                      error=None if out.get("available") else out.get("reason"))
                 if not out.get("available"):

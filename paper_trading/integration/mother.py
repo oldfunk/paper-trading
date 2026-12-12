@@ -862,6 +862,58 @@ def style_snapshot(codes: Iterable[str], mother: Optional[Path] = None,
                  note=note, max_age_days=3)
 
 
+def value_snapshot(codes: Iterable[str], mother: Optional[Path] = None,
+                   ttl: float = TTL_FUNDAMENTAL) -> dict:
+    """母库 `stock_snapshot` 的价值字段（估值/股息/现价/行业）。
+
+    返回单个 block：`data={code: {...}}`；缺失字段保持 None，由调用方显式标注。
+    """
+    codes = sorted({str(c).strip() for c in (codes or []) if str(c).strip()})
+    if not codes:
+        return unavailable("无代码")
+    conn = _conn(mother)
+    if conn is None or not _has(conn, "stock_snapshot",
+                                ("code", "snapshot_date")):
+        if conn is not None:
+            conn.close()
+        return unavailable("母库无 stock_snapshot 或不可读")
+    cols = _columns(conn, "stock_snapshot")
+    want = ["code", "snapshot_date"]
+    for c in ("pe", "pe_ttm", "pb", "roe", "dividend_yield",
+              "current_price", "market_cap", "sector"):
+        if c in cols:
+            want.append(c)
+    try:
+        q = ",".join("?" * len(codes))
+        sel = ", ".join(want)
+
+        def _fetch():
+            return [dict(r) for r in conn.execute(
+                f"SELECT {sel} FROM stock_snapshot WHERE code IN ({q})",
+                codes).fetchall()]
+
+        try:
+            rows = _cached(f"value:{_dbkey(conn)}:{','.join(codes)}", ttl, _fetch)
+        except Exception:                   # noqa: BLE001
+            rows = []
+    finally:
+        try:
+            conn.close()
+        except Exception:                   # noqa: BLE001
+            pass
+    data: dict[str, Optional[dict]] = {c: None for c in codes}
+    asof = ""
+    for r in rows:
+        c = str(r.get("code") or "")
+        if c in data:
+            data[c] = {k: r.get(k) for k in want if k not in ("code", "snapshot_date")}
+        asof = max(asof, _as_date(r.get("snapshot_date")))
+    missing = sum(1 for v in data.values() if not v)
+    note = f"{missing} 只无价值快照（按未知展示）" if missing else ""
+    return block(data, mother_source("stock_snapshot"), asof=asof or None,
+                 note=note, max_age_days=3)
+
+
 def benchmark(codes: Iterable[str], days: int = 60,
               mother: Optional[Path] = None,
               ttl: float = TTL_QUOTES) -> dict:
