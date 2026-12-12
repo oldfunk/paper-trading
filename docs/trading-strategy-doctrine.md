@@ -55,11 +55,13 @@
 
 1. **价值信号成绩单**（`strategy value-scorecard`）：母项目 BUY/HOLD/AVOID
    的前向 20/60/120 日超额、胜率、按 confidence/verdict 分组；
-2. **信号 cohort**：即使 :8081 因现金/仓位没买，也跟踪“如果买了会怎样”；
-3. **价值研究卡**（`strategy value-cards`）：PE/PB 池内分位、股息、ROE/
+2. **价值 cohort**（`strategy value-cohort`）：自算 20/60/90/120 日
+   T+1 前向收益，并做同日横截面 `BUY−全池 / BUY−AVOID`，剔除池子/风格 beta；
+3. **信号 cohort**：即使 :8081 因现金/仓位没买，也跟踪“如果买了会怎样”；
+4. **价值研究卡**（`strategy value-cards`）：PE/PB 池内分位、股息、ROE/
    现金流、目标价折价、安全边际、`ai_analysis` 的 verdict/moat/price tiers；
-4. **周报**：净值、超额、回撤、现金、集中度、信号覆盖、执行质量；
-5. **月报**：归因、费用/换手、信号成绩单、论点变化。
+5. **周报**：净值、超额、回撤、现金、集中度、信号覆盖、执行质量；
+6. **月报**：归因、费用/换手、信号成绩单、论点变化。
 
 ## 5. 母项目分析报告的消费方式
 
