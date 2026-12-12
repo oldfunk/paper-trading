@@ -52,7 +52,7 @@
 agent:
   rebalance_enabled: true
   rebalance_weekday: 0
-  min_holding_days: 10
+  min_holding_days: 120      # 价值策略约 6 个月；止损/止盈/论点破坏不受限
 ```
 
 :8080 不创建该文件 → 保持 AI 自主节奏。

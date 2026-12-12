@@ -2679,3 +2679,19 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 两实例版本统一 v0.12.42；差异只有 :8081 的 local 价值纪律配置。
   - 已建下周一 08:45/09:45 双实例检查自动化；周二 09:45 维护日检查、
     周五 17:50 下周计划检查。
+
+- [x] **T190 交易策略优化阶段（2026-12-12，未发版）**：
+  - 文档 `docs/trading-strategy-doctrine.md`：母项目只做分析、子项目读报告
+    做策略；周=验证、月=归因、季=评策略；价值不按周考核；
+  - :8080 万能型：general 手册加“风格自主”（trend/value/event/
+    mean_reversion），动作声明 `style` 并进审计；仍不强制周频；
+  - :8081 价值：持有目标改 **6–12 个月起、可 3–5 年**；去掉 30 日时间
+    止损，改为季度复核/1–2 年无进展才时间止损；价值手册/方案说明同步；
+  - `mother.analysis_reports`：解析 `ai_analysis` 的 verdict、margin_of_safety、
+    price_tiers、moat/management/info_grade/veto/mirror/reverse_thinking；
+    `value-cards` 输出 `analysis` 块与 flags；`screening_detail` 不塞长文本；
+  - `strategy value-scorecard`：母 BUY/HOLD/AVOID 前向 20/60/120 日超额/
+    胜率，按 confidence/verdict 分组；用于周验证，不要求周交易；
+  - 全量 **1234 passed / 13 skipped**；
+  - 生产仍 0.12.42；:8081 `min_holding_days` 暂 10（与新 6–12 月口径
+    不匹配），下一版部署时改 120；**未 bump/未发版/未部署**。

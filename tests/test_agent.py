@@ -661,6 +661,24 @@ def test_arm_clamps_buy_condition_to_order_cap(monkeypatch, tmp_path):
     assert "超单笔上限" in res2["rejected"][0]["why"]
 
 
+def test_action_style_is_audited(tmp_path):
+    """:8080 万能型：AI 声明 style，执行层落审计（不限制选股风格）。"""
+    from datetime import datetime
+
+    b = _bridge(str(tmp_path), _fresh_bars())
+    t = AgentTrader(b, AgentConfig(max_orders_per_run=3,
+                                   max_order_value=20000.0))
+    res = t._execute_actions(
+        actions=[{"action": "buy", "symbol": "600519", "volume": 100,
+                  "reason": "趋势突破", "basis": ["recent_closes"],
+                  "risk_stop": 8.0, "style": "trend"}],
+        summary="", symbols=["600519"], all_bars={"600519": _fresh_bars()},
+        latest_prices={"600519": 12.9}, cash=1000000.0, positions={},
+        nav_total=1000000.0, dry_run=True, mode="live",
+        now=datetime.now().isoformat(), from_plan=False)
+    assert res["decisions"][0]["style"] == "trend"
+
+
 def test_trader_prompt_has_exit_playbook():
     """离场三件套（止损/放飞/清仓）必须写进系统提示，且不破坏 JSON 占位符。"""
     from paper_trading.agent.prompts import TRADER_SYSTEM

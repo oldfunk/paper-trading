@@ -1170,6 +1170,129 @@ def _fill_outcome_rows(conn, rows: list[dict]) -> int:
     return n
 
 
+def analysis_reports(codes: Iterable[str], mother: Optional[Path] = None,
+                     ttl: float = TTL_FUNDAMENTAL) -> dict:
+    """母库最新一轮的 AI 分析报告摘要（按 code 取，不塞整段 narrative）。
+
+    返回 block：`data={code: {analysis: {...}, investment_strategy, trade_strategy,
+    ai_failed, asof}}`；报告 JSON 坏/缺失时该 code 为 unavailable 样式。
+    """
+    codes = sorted({str(c).strip().zfill(6) for c in (codes or [])
+                    if str(c).strip()})
+    if not codes:
+        return unavailable("无代码")
+    conn = _conn(mother)
+    if conn is None or not _has(conn, "screening_result",
+                                ("code", "run_date", "ai_analysis")):
+        if conn is not None:
+            conn.close()
+        return unavailable("母库无 screening_result.ai_analysis 或不可读")
+    try:
+        run = conn.execute(
+            "SELECT run_id, run_date FROM screening_result"
+            " GROUP BY run_id ORDER BY run_date DESC, run_id DESC LIMIT 1"
+        ).fetchone()
+        if not run:
+            return unavailable("母库无筛选结果")
+        cols = _columns(conn, "screening_result")
+        want = ["code", "run_date", "ai_analysis", "ai_failed"]
+        for c in ("ai_investment_strategy", "ai_trade_strategy"):
+            if c in cols:
+                want.append(c)
+        q = ",".join("?" * len(codes))
+        sel = ", ".join(want)
+
+        def _fetch():
+            return [dict(r) for r in conn.execute(
+                f"SELECT {sel} FROM screening_result"
+                f" WHERE run_id=? AND code IN ({q})",
+                (run["run_id"], *codes)).fetchall()]
+
+        try:
+            rows = _cached(f"report:{_dbkey(conn)}:{run['run_id']}:{','.join(codes)}",
+                           ttl, _fetch)
+        except Exception:                   # noqa: BLE001
+            rows = []
+        asof = _as_date(run["run_date"])
+        out: dict[str, Optional[dict]] = {c: None for c in codes}
+        for r in rows:
+            code = str(r.get("code") or "").zfill(6)
+            if code not in out:
+                continue
+            raw = r.get("ai_analysis")
+            obj: dict = {}
+            if isinstance(raw, dict):
+                obj = raw
+            elif isinstance(raw, str) and raw.strip():
+                try:
+                    parsed = json.loads(raw)
+                    obj = parsed if isinstance(parsed, dict) else {}
+                except ValueError:
+                    obj = {}
+            iv = obj.get("intrinsic_value") or {}
+            tiers = obj.get("price_tiers") or {}
+            moat = obj.get("moat_evaluation") or []
+            scores = []
+            if isinstance(moat, list):
+                for m in moat:
+                    if isinstance(m, dict):
+                        v = m.get("score")
+                        try:
+                            scores.append(float(v))
+                        except (TypeError, ValueError):
+                            pass
+            veto = obj.get("veto_checklist") or {}
+            veto_true = [k for k, v in veto.items() if v is True] \
+                if isinstance(veto, dict) else []
+            mgmt = obj.get("management_score") or {}
+            info = obj.get("info_richness") or {}
+            out[code] = {
+                "available": bool(obj),
+                "asof": asof,
+                "source": mother_source("screening_result"),
+                "stale": _stale(asof, 7, date.today().isoformat()) if asof else True,
+                "ai_failed": bool(r.get("ai_failed")),
+                "verdict": str(obj.get("verdict") or "")[:600],
+                "investment_strategy": str(
+                    r.get("ai_investment_strategy")
+                    or obj.get("investment_strategy") or "")[:600],
+                "trade_strategy": (r.get("ai_trade_strategy")
+                                   if isinstance(r.get("ai_trade_strategy"), dict)
+                                   else obj.get("trade_strategy") or {}),
+                "intrinsic_value": iv if isinstance(iv, dict) else {},
+                "price_tiers": tiers if isinstance(tiers, dict) else {},
+                "moat_avg": round(sum(scores) / len(scores), 2) if scores else None,
+                "moat_scores": scores,
+                "management": {
+                    "capital_allocation": (mgmt.get("capital_allocation")
+                                           if isinstance(mgmt, dict) else None),
+                    "shareholder_friendliness": (
+                        mgmt.get("shareholder_friendliness")
+                        if isinstance(mgmt, dict) else None),
+                    "summary": str((mgmt.get("summary") if isinstance(mgmt, dict)
+                                    else "") or "")[:300],
+                },
+                "info_grade": (info.get("grade") if isinstance(info, dict) else None),
+                "info_basis": str((info.get("basis") if isinstance(info, dict)
+                                   else "") or "")[:300],
+                "veto_flags": veto_true,
+                "reverse_thinking": str(obj.get("reverse_thinking") or "")[:600],
+                "mirror_test_passed": ((obj.get("mirror_test") or {})
+                                       .get("passed")
+                                       if isinstance(obj.get("mirror_test"), dict)
+                                       else None),
+            }
+        missing = sum(1 for v in out.values() if not v or not v.get("available"))
+        note = f"{missing} 只无 AI 分析报告（按 unavailable 展示）" if missing else ""
+        return block(out, mother_source("screening_result"), asof=asof or None,
+                     note=note, max_age_days=7)
+    finally:
+        try:
+            conn.close()
+        except Exception:                   # noqa: BLE001
+            pass
+
+
 def outcome_samples(*, benchmark: str = "sh000300",
                     since: Optional[str] = None,
                     mother: Optional[Path] = None,

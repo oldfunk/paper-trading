@@ -38,8 +38,44 @@ def _pct_rank(value: Optional[float], pool: list[float]) -> Optional[float]:
 def _first_num(text: Any) -> Optional[float]:
     if text is None:
         return None
-    m = re.search(r"(\d+(?:\.\d+)?)", str(text))
+    m = re.search(r"(-?\d+(?:\.\d+)?)", str(text))
     return float(m.group(1)) if m else None
+
+
+def _pct_num(text: Any) -> Optional[float]:
+    """'-45.8%' -> -0.458；纯数字按已是小数处理。"""
+    if text is None:
+        return None
+    s = str(text).strip()
+    m = re.search(r"(-?\d+(?:\.\d+)?)\s*%", s)
+    if m:
+        return round(float(m.group(1)) / 100.0, 4)
+    return _num(s)
+
+
+def _tier_position(price: Optional[float], tiers: dict) -> Optional[str]:
+    if price is None or not isinstance(tiers, dict):
+        return None
+    order = ("conservative", "moderate", "aggressive")
+    for i, key in enumerate(order):
+        t = tiers.get(key)
+        if not isinstance(t, dict):
+            continue
+        z = parse_price_zone(t.get("range"))
+        if not z:
+            continue
+        lo, hi = z
+        if (lo is None or price >= lo) and (hi is None or price <= hi):
+            return key
+    # 不在任何档：用最激进档的上沿判断“高于/低于”
+    for key in reversed(order):
+        t = tiers.get(key) or {}
+        z = parse_price_zone(t.get("range")) if isinstance(t, dict) else None
+        if z:
+            hi = z[1]
+            if hi is not None and price > hi:
+                return "above_aggressive"
+    return "below_all"
 
 
 def _div_latest(block: Optional[dict]) -> dict:
@@ -70,6 +106,9 @@ def build_value_cards(codes: Iterable[str], *, mother=None) -> dict:
         snap = mother.value_snapshot(codes)
         fin = mother.financial_summary(codes)
         div = mother.dividend(codes)
+        reports = (mother.analysis_reports(codes)
+                   if hasattr(mother, "analysis_reports")
+                   else {"available": False, "data": {}})
     except Exception as exc:                    # noqa: BLE001
         return {"available": False, "reason": f"{type(exc).__name__}: {exc}",
                 "items": []}
@@ -84,7 +123,8 @@ def build_value_cards(codes: Iterable[str], *, mother=None) -> dict:
     items = []
     counts = {"n": len(codes), "buy": 0, "hold": 0, "avoid": 0,
               "empty": 0, "ai_failed": 0, "zone_missing": 0,
-              "zone_far": 0, "quality_ok": 0}
+              "zone_far": 0, "quality_ok": 0, "analysis_available": 0,
+              "negative_mos": 0}
     for code in codes:
         row = by_code.get(code) or {}
         ref = refs.get(code) or {}
@@ -119,6 +159,22 @@ def build_value_cards(codes: Iterable[str], *, mother=None) -> dict:
         zone_gap = None
         if zone_high and price:
             zone_gap = round(price / zone_high - 1, 4)
+        rr = (reports.get("data") or {}).get(code) or {}
+        iv = rr.get("intrinsic_value") or {}
+        mos = _pct_num(iv.get("margin_of_safety"))
+        tiers = rr.get("price_tiers") or {}
+        tier_pos = _tier_position(price, tiers)
+        analysis_flags = []
+        if mos is not None and mos < 0:
+            analysis_flags.append("negative_margin_of_safety")
+        if rr.get("moat_avg") is not None and rr.get("moat_avg") < 2.5:
+            analysis_flags.append("moat_weak")
+        if str(rr.get("info_grade") or "").upper() == "C":
+            analysis_flags.append("info_grade_C")
+        if rr.get("veto_flags"):
+            analysis_flags.append("veto_triggered")
+        if rr.get("mirror_test_passed") is False:
+            analysis_flags.append("mirror_failed")
         quality_flags = []
         if _num(fd.get("roe_5y_avg")) is not None and _num(fd.get("roe_5y_avg")) < 8:
             quality_flags.append("ROE5y<8")
@@ -141,6 +197,7 @@ def build_value_cards(codes: Iterable[str], *, mother=None) -> dict:
             flags.append("negative_margin_of_safety")
         if quality_flags:
             flags.append("quality_below_bar")
+        flags.extend(analysis_flags)
         if dv.get("stale") or fb.get("stale"):
             flags.append("stale")
         if signal == "BUY":
@@ -159,6 +216,10 @@ def build_value_cards(codes: Iterable[str], *, mother=None) -> dict:
             counts["zone_far"] += 1
         if not quality_flags:
             counts["quality_ok"] += 1
+        if rr.get("available"):
+            counts["analysis_available"] += 1
+        if mos is not None and mos < 0:
+            counts["negative_mos"] += 1
         items.append({
             "symbol": code,
             "name": row.get("name"),
@@ -176,6 +237,24 @@ def build_value_cards(codes: Iterable[str], *, mother=None) -> dict:
             "target_price": target,
             "target_discount_pct": target_discount,
             "stop_loss": ref.get("stop_loss") or None,
+            "analysis_available": bool(rr.get("available")),
+            "analysis": {
+                "verdict": rr.get("verdict"),
+                "investment_strategy": rr.get("investment_strategy"),
+                "margin_of_safety": mos,
+                "price_tiers": tiers,
+                "price_tier_position": tier_pos,
+                "moat_avg": rr.get("moat_avg"),
+                "moat_scores": rr.get("moat_scores"),
+                "management": rr.get("management"),
+                "info_grade": rr.get("info_grade"),
+                "info_basis": rr.get("info_basis"),
+                "veto_flags": rr.get("veto_flags"),
+                "mirror_test_passed": rr.get("mirror_test_passed"),
+                "reverse_thinking": rr.get("reverse_thinking"),
+                "asof": rr.get("asof"),
+                "stale": bool(rr.get("stale")),
+            },
             "quality_flags": quality_flags,
             "flags": flags,
             "dividend": dv,
@@ -193,6 +272,7 @@ def build_value_cards(codes: Iterable[str], *, mother=None) -> dict:
         "summary": counts,
         "basis": ("PE/PB 分位=当前筛选池横截面（0=最便宜，1=最贵），"
                   "不是历史分位；目标价折价 = (target-price)/target；"
-                  "缺失显式 unavailable，不填 0"),
+                  "margin_of_safety/verdict/moat/price_tiers 取自母库 "
+                  "ai_analysis；缺失显式 unavailable，不填 0"),
         "note": "只读研究卡；不写账本、不改配置、不自动下单",
     }

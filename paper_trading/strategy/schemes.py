@@ -94,7 +94,8 @@ def mother_scheme() -> Scheme | None:
                 "buy_volume": 100, "sell_volume": 100},
         sizing={"max_orders_per_run": 2, "max_order_value": 15000.0},
         exits_note="母策略 AVOID/stop_loss/take_profit 与论点卖出条件一票否决；"
-                   "无安全边际/无明确机会就持有现金；不参考 MA 信号",
+                   "无安全边际/无明确机会就持有现金；持有 6–12 个月起、可 3–5 年；"
+                   "不参考 MA 信号",
         rules=MOTHER_VALUE_RULES,
     )
 

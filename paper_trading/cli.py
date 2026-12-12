@@ -1606,6 +1606,11 @@ def main() -> None:
     strategy_value.add_argument("--symbols", nargs="*", default=None,
                                 help="缺省=股票池+持仓")
     strategy_value.add_argument("--json", action="store_true")
+    strategy_value_sc = strategy_sub.add_parser(
+        "value-scorecard", help="价值信号成绩单（只读：BUY/AVOID 前向超额）")
+    strategy_value_sc.add_argument("--since", default=None)
+    strategy_value_sc.add_argument("--benchmark", default="sh000300")
+    strategy_value_sc.add_argument("--json", action="store_true")
     strategy_research = strategy_sub.add_parser(
         "research", help="参数研究（样本内→样本外→前向占位；不自动写生产）")
     strategy_research.add_argument("--grid", default="ma_cross",
@@ -2546,6 +2551,19 @@ def main() -> None:
                     syms = sorted({str(s) for s in getattr(bridge, "stock_pool", [])}
                                   | {p.symbol for p in bridge.broker.get_all_positions()})
                 out = build_value_cards(syms)
+                emit(out, ok=bool(out.get("available")),
+                     error=None if out.get("available") else out.get("reason"))
+                if not out.get("available"):
+                    sys.exit(3)
+            elif cmd == "value-scorecard":
+                from paper_trading.strategy.value_scorecard import (
+                    build_value_scorecard,
+                )
+
+                out = build_value_scorecard(
+                    since=getattr(args, "since", None),
+                    benchmark=str(getattr(args, "benchmark", "sh000300")
+                                  or "sh000300"))
                 emit(out, ok=bool(out.get("available")),
                      error=None if out.get("available") else out.get("reason"))
                 if not out.get("available"):

@@ -1925,6 +1925,7 @@ class AgentTrader:
                 "expected_hold_days": _as_int(a.get("expected_hold_days")),
                 "position_size_reason": str(a.get("position_size_reason") or "")[:120],
                 "strategy": str(a.get("strategy") or "").strip()[:40],
+                "style": str(a.get("style") or "").strip()[:24],
             })
             if act == "buy" and not rebalance:
                 rec["status"] = ("拒绝：非周频调仓日（常规买入只在每周调仓日执行；"

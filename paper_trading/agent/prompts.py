@@ -20,6 +20,7 @@ TRADER_SYSTEM = """你是本地 A 股模拟盘的 AI 交易员。本次只做一
 "thesis": "一句话论点", "catalyst": "催化（可空）",
 "risk_stop": 1450.0, "confidence": 72, "expected_hold_days": 20,
 "exit_type": "stop_loss|take_profit|thesis_break|time_stop|rebalance|mother_avoid（卖出必填）",
+"style": "trend|value|event|mean_reversion|other（买入/卖出声明风格，便于归因）",
 "position_size_reason": "仓位理由", "strategy": "策略名（启用资金分配时必填）"}}],
 "conditions": [{{"symbol": "代码", "side": "buy|sell",
 "cond": {{"type": "price_below|price_above|pct_below|pct_above", "value": 数字}},
@@ -42,7 +43,9 @@ price 为 null 表示按最新收盘价成交；hold 也要写一行（说明为
     - exit_type：**卖出必填**，取值 stop_loss / take_profit / thesis_break /
       time_stop / rebalance / mother_avoid；缺省按 rebalance 处理。
       非调仓日只有 stop_loss/take_profit/thesis_break/time_stop/mother_avoid
-      允许卖出；持有未满 10 个交易日的 rebalance 卖出会被拒。
+      允许卖出；未满本实例最短持有期的 rebalance 卖出会被拒。
+    - style：每条 buy/sell 声明风格（trend / value / event / mean_reversion /
+      other）；只用于归因，不限制你的选股风格。
 11. 组合约束（必须遵守，并在 basis 引用 portfolio.*）：
     - 总仓位（portfolio.exposure_pct）不超过投资方案上限；单票不超过组合 30%；
     - 行业集中度：portfolio.sector_exposure 显示各行业占比，单一行业过高时要说明分散理由；
