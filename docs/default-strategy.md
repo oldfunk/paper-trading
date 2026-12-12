@@ -62,9 +62,18 @@
 ## 7. 周频调仓边界
 
 - `agent.rebalance_enabled=false` 可完全回到旧行为；
-- 代码默认 `false` 仅为兼容回测/测试；生产 `config.yaml` 显式 `true`；
+- 代码默认 `false`；发布版 `config.yaml` 也保持 `false`；需要周频的实例在
+  gitignored 的 `agent.local.yaml` 开启；
 - 已存在的旧买入条件不会自动撤销，上线前需人工复核；
 - 详细设计与执行闸见 `docs/strategy-cadence-weekly.md`。
+
+## 8. 实例分工（2026-12-12）
+
+- **:8080**：独立交易能力，`general` 万能型，AI 自主节奏；周频仅建议；
+- **:8081**：母项目价值策略，`mother` 方案 + `MOTHER_VALUE_RULES`，
+  以母信号/分析为权威，按价值纪律中期持有；周频/最短持有期在
+  `agent.local.yaml` 开启；详见 `docs/value-strategy-8081.md`；
+- 两实例同一份代码，差异只在方案与本机配置。
 
 ## 6. 未做 / 后续
 

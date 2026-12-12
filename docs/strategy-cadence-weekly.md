@@ -41,11 +41,11 @@
 - `agent.rebalance_enabled=true`：启用周频闸；按实例写在 gitignored 的
   `agent.local.yaml`（与 `config.yaml` 同目录）里，不动默认配置；
 - 代码默认 `false`；发布版 `config.yaml` 也保持 `false`。**:8080 保持自主**；
-  :8081 作为优化试验实例，用 `agent.local.yaml` 开启；
+  :8081 作为母项目价值策略实例，按价值纪律用 `agent.local.yaml` 开启；
 - 回滚：删除/改回 `agent.local.yaml` 的键并重启，无需数据迁移；已成交/
   已挂条件不回写。
 
-:8081（优化试验）示例：
+:8081（母项目价值策略）示例：
 
 ```yaml
 # 与 config.yaml 同目录；文件已 gitignore

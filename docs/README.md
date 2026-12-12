@@ -78,7 +78,8 @@
 | `release-v0.12.38.md` | v0.12.38 买入条件挂单按单笔上限预裁 |
 | `release-v0.12.39.md` | v0.12.39 日内研究窗口按分钟覆盖日收窄 |
 | `release-v0.12.40.md` | v0.12.40 rq worker 超时可配 |
-| `strategy-cadence-weekly.md` | 周频调仓（立项口径）设计、执行闸、配置与回滚 |
+| `strategy-cadence-weekly.md` | 周频调仓（可选频率策略）设计、执行闸、配置与回滚 |
+| `value-strategy-8081.md` | :8081 母项目价值策略定位、权威输入、执行手册 |
 | `weekend-review-20261212.md` | 2026-12-12 周末运行检查与下周方向 |
 | `research-intraday-20261208.md` | G3-5 真实分钟样本外研究（minute_ma/vwap_dev 均 reject） |
 | `shadow-observation-20261208.md` | 影子参与率 30 天观察（G2-4 决策材料，只读） |

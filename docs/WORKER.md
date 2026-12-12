@@ -2631,12 +2631,13 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     -4.12% vs -8.09%（超额 +3.96pp），MDD 9.13%，健康度 watch；
   - 发现：周频代码未部署（本周买入仍在周三/周四）；周末 daily-check
     有 fees/plan_chain 假黄；plan #42 摘要称“设置条件单”但 conditions 为空；
-    有色集中度 60.2%；:8081 99.3% 现金接近空转；
-  - 报告 `docs/weekend-review-20261212.md`；下一步：发版周频 → 修假黄/
-    摘要一致性 → 行业上限 → 决定 :8081 定位；不新增日内策略。
+    有色集中度 60.2%；:8081 99.3% 现金（母信号无 BUY/安全边际，按价值纪律
+    持有现金，不是故障）；
+  - 报告 `docs/weekend-review-20261212.md`；下一步：:8081 价值策略上线、
+    修假黄/摘要一致性 → 行业上限暂不动；不新增日内策略。
 
 - [x] **T187 实例级 `agent.local.yaml`（2026-12-12，未发版）**：
-  - 用户口径：:8080 保持 AI 自主，不强制周频；:8081 做优化试验；
+  - 用户口径：:8080 保持 AI 自主，不强制周频；:8081 是母项目价值策略实例；
     两实例同一份代码，只允许策略/频率配置差异；
   - `load_config` 读取与 `config.yaml` 同目录的 `agent.local.yaml`
     （gitignored），只覆盖 `agent` 段；支持 `agent:` 或顶层键两种写法；
@@ -2646,4 +2647,17 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 周末发现 `test_liquidation_safety._seed_position` 用 `now+1天` 解冻：
     周六跑时 +1 落在周日（T+1 解冻日已跳到周一），4 项清仓安全测试假红；
     改为 `now+7天`，与周末/节假日无关；
+  - 未 bump 版本/未部署。
+
+- [x] **T188 :8081 母项目价值策略手册（2026-12-12，未发版）**：
+  - 用户定位：:8080 独立/万能型自主交易；:8081 依赖母项目价值策略，
+    按母信号/分析做投资研究；两者不是“主/实验”关系；
+  - 新增 `strategy/mother_playbook.py::MOTHER_VALUE_RULES`：安全边际
+    （母 signal=BUY + buy_zone + 目标价折价/估值）、质量（ROE/OCF/负债）、
+    仓位（25%/90%/5 只/首笔 1/3–1/2/不补跌）、持有 10–30 日、卖出
+    （AVOID/stop_loss/take_profit/论点破坏/30 日时间止损）、不参考 MA；
+  - `mother_scheme` 接入该手册（此前 rules 为空，只有 5 行 MOTHER_RULES）；
+  - 新增 `tests/test_mother_playbook.py` 3 项；全量 **1228 passed / 13 skipped**；
+  - 文档 `docs/value-strategy-8081.md`；:8081 的 `agent.local.yaml` 开启
+    周频作为价值纪律；:8080 默认仍 `rebalance_enabled=false`；
   - 未 bump 版本/未部署。
