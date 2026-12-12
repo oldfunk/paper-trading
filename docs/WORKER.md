@@ -2765,3 +2765,23 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     Piotroski F-score、Sloan 应计、Jegadeesh-Titman 动量等初步检索；
   - 明确：这是摘要级初步检索，**不是完整全文复现**；不因文献直接扩大暴露；
   - 全量 **1235 passed / 13 skipped**；未发版。
+
+- [x] **T197 母筛选因子 IC 初测（2026-12-13，研究）**：
+  - 127 轮 screening_result（20–28 只/轮），T+1 开盘进、20/60/90 日收盘出；
+  - 质量类正 IC：净利率 +0.22/+0.33/+0.33、OCF/股 +0.30/+0.39/+0.41、
+    毛利率 +0.16/+0.37/+0.37；
+  - 成长类强负：营收增长 -0.30/-0.52/-0.45、净利增长 -0.27/-0.52/-0.42；
+  - EP -0.10/-0.31/-0.38；母 score -0.13/-0.01/-0.20；
+  - 样本仅 5 个月、筛选后池子、窗口重叠、未扣成本 → 只作方向线索，
+    不改 :8081 执行；见 `docs/factor-ic-20261213.md`；
+  - 未 bump/未发版/未部署。
+
+- [x] **T198 v0.12.44 发布 + :8081 全跟随部署（2026-12-13）**：
+  - 全量 **1235 passed / 13 skipped**；tag v0.12.44；GitHub Release；
+  - :8080 release-gate **GO**（repo hygiene PASS）、verify **PASS**；
+  - :8081 vendor v0.12.44（母本地 commit `491bd64`）；`agent.local.yaml`
+    仅 `rebalance_enabled=false`；scheme=mother、价值手册“完全遵循母项目”、
+    `value_cards.analysis` 可用；m3 red=0、verify **PASS**；
+  - 两实例同版本；:8081 不加子项目投资否决，持续追踪母信号；
+  - 研究：文献初步 + 因子 IC 初测已完成；全市场/长样本/点时/成本/样本外
+    仍在 `docs/research-program.md` 进行中，不宣称策略有效。

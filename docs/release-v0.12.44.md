@@ -42,3 +42,12 @@
 - 本次不改变母项目代码/数据库；
 - 研究工具不拥有投资否决权；
 - 研究未完成前，不宣称策略有效，不扩大价值暴露。
+
+## 5. 发布结果
+
+- :8080 release-gate **GO**（repo hygiene PASS、1235 tests）、verify **PASS**；
+- :8081 vendor v0.12.44（母本地 commit `491bd64`）、m3 red=0、verify **PASS**；
+- :8081 `agent.local.yaml`：仅 `rebalance_enabled=false`；
+  scheme=mother、规则“完全遵循母项目”、`value_cards.analysis` 可用；
+- 研究：文献初步 + 因子 IC 初测完成；全市场/长样本/点时/成本/样本外
+  仍在 `docs/research-program.md` 进行中。
