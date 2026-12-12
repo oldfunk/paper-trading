@@ -49,9 +49,17 @@
   BUY 1、空信号 9、5 只买入区间与现价差 1.5 倍以上；:8081 高现金首先是
   输入质量问题，不是执行故障；
 - 新增 `test_mother_playbook.py` 3 项、`test_value_cards.py` 2 项、
-  `test_agent_local_override.py` 2 项；
-- 全量 **1230 passed / 13 skipped**；
+  `test_agent_local_override.py` 2 项、契约探针 1 项；
+- 全量 **1231 passed / 13 skipped**；
 - 周末顺手修 `test_liquidation_safety` 的墙钟假红（+1 天 → +7 天）。
+
+### 契约探针修正（same release）
+
+- `data contract` 不再把 `selected_for_ai=0` 行的空 `ai_trade_strategy`
+  当成形状漂移（母项目本来就不送这些行去 AI）；`ai_failed` 改为 warning，
+  不再阻断发布；选中行为空仍是 error。
+- 原因：12-11 母库 27 行里 7 行未送 AI、2 行 AI 失败，旧探针把它们当契约红，
+  释放门禁 NO-GO；这是口径问题，不是代码接口漂移。
 
 ## 6. 部署
 

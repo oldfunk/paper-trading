@@ -2669,5 +2669,5 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - `agent.local.yaml` 实例级覆盖（gitignored）；两实例同一份代码；
   - `strategy value-cards` 只读价值研究卡；:8081 上下文自动附带；
   - 母信号审计：最新一轮 1 BUY / 9 空信号 / 5 个买入区间与现价差 1.5x+；
-  - 全量 **1230 passed / 13 skipped**；tag v0.12.41；release-gate / vendor /
+  - 全量 **1231 passed / 13 skipped**；tag v0.12.41；release-gate / vendor /
     两实例 verify 结果见发布记录。
