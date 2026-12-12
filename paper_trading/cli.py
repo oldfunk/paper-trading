@@ -1637,6 +1637,7 @@ def main() -> None:
                                  dest="hold_days")
     strategy_shadow.add_argument("--entry-filter", choices=("zone", "none"),
                                  default="zone", dest="entry_filter")
+    strategy_shadow.add_argument("--benchmark", default="sh000300")
     strategy_shadow.add_argument("--json", action="store_true")
     strategy_research = strategy_sub.add_parser(
         "research", help="参数研究（样本内→样本外→前向占位；不自动写生产）")
@@ -2636,6 +2637,8 @@ def main() -> None:
                     hold_days=int(getattr(args, "hold_days", 120) or 120),
                     entry_filter=str(getattr(args, "entry_filter", "zone")
                                      or "zone"),
+                    benchmark=str(getattr(args, "benchmark", "sh000300")
+                                  or "sh000300"),
                     fee_cfg=getattr(bridge, "config", None))
                 emit(out, ok=bool(out.get("available")),
                      error=None if out.get("available") else out.get("reason"))

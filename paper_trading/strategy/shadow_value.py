@@ -233,6 +233,16 @@ def simulate_shadow(*, screening_rows: list[dict], panel_block: dict,
     b0 = bench.get(start_day)
     b1 = bench.get(end_day)
     bench_ret = (b1 / b0 - 1) if b0 and b1 else None
+    # 等权池子基准：所有出现在筛选历史里的 code，首日收盘等权买入持有到末日
+    pool_codes = sorted({str(r.get("code") or "") for r in screening_rows
+                         if r.get("code")})
+    pool_rets = []
+    for code in pool_codes:
+        a = (panel.get(code, {}).get(start_day) or {}).get("close")
+        z = (panel.get(code, {}).get(end_day) or {}).get("close")
+        if a and z:
+            pool_rets.append(z / a - 1)
+    pool_ret = mean(pool_rets) if pool_rets else None
     return {
         "available": True,
         "period": {"start": start_day, "end": end_day},
@@ -242,6 +252,10 @@ def simulate_shadow(*, screening_rows: list[dict], panel_block: dict,
         "benchmark_return_pct": round(bench_ret * 100, 2) if bench_ret is not None else None,
         "excess_pct": round(((final / initial_cash - 1) - bench_ret) * 100, 2)
         if bench_ret is not None else None,
+        "pool_equal_weight_return_pct": round(pool_ret * 100, 2)
+        if pool_ret is not None else None,
+        "pool_excess_pct": round(((final / initial_cash - 1) - pool_ret) * 100, 2)
+        if pool_ret is not None else None,
         "max_drawdown_pct": _max_dd([x["nav"] for x in nav_curve]),
         "n_trades": len(trades),
         "n_closed": len(closed),
@@ -261,6 +275,7 @@ def build_shadow_value(*, since: str = "2026-07-01",
                        max_positions: int = 5,
                        hold_days: int = 120,
                        entry_filter: str = "zone",
+                       benchmark: str = "sh000300",
                        fee_cfg: Optional[TradingConfig] = None,
                        mother=None) -> dict:
     try:
@@ -274,7 +289,7 @@ def build_shadow_value(*, since: str = "2026-07-01",
         start = str(since)[:10]
         end = (date.today() + timedelta(days=1)).isoformat()
         panel = mother.price_panel(codes, start, end)
-        bench = mother.benchmark_bars("sh000300", start, end)
+        bench = mother.benchmark_bars(benchmark, start, end)
     except Exception as exc:                    # noqa: BLE001
         return {"available": False, "reason": f"{type(exc).__name__}: {exc}"}
     out = simulate_shadow(
@@ -283,4 +298,5 @@ def build_shadow_value(*, since: str = "2026-07-01",
         hold_days=hold_days, entry_filter=entry_filter,
         fee_cfg=fee_cfg)
     out["source"] = "mother:screening_result+kline_daily+benchmark_daily"
+    out["benchmark"] = benchmark
     return out
