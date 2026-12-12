@@ -2671,3 +2671,11 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 母信号审计：最新一轮 1 BUY / 9 空信号 / 5 个买入区间与现价差 1.5x+；
   - 全量 **1231 passed / 13 skipped**；tag v0.12.42；release-gate / vendor /
     两实例 verify 结果见发布记录。
+  - :8080 部署 v0.12.42：release-gate **GO**（首跑因契约探针误报 NO-GO，
+    修在 v0.12.42 后 GO）、verify **PASS**；`strategy value-cards` 实测可用。
+  - :8081 vendor v0.12.42（母本地 commit `04b87e5`）；`agent.local.yaml`
+    开启 `rebalance_enabled=true / weekday=0 / min_holding_days=10`；
+    `scheme=mother`、价值手册已进 rules；m3 red=0、verify **PASS**。
+  - 两实例版本统一 v0.12.42；差异只有 :8081 的 local 价值纪律配置。
+  - 已建下周一 08:45/09:45 双实例检查自动化；周二 09:45 维护日检查、
+    周五 17:50 下周计划检查。
