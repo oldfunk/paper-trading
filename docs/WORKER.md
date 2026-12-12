@@ -2718,6 +2718,9 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - BUY 20日均超额 +10.39pp / 胜率 91.3%，但仅 23 个样本且集中在 7 月
     强势阶段；8 月整体 -1.72pp → **不能当策略有效的证明**；
   - 高 confidence 反而 -0.63pp；MOS 分桶不单调；verdict 文本覆盖不足；
+  - 自算 90 日：BUY 对沪深300 +12.87pp，但**同日横截面 BUY−全池
+    20/60 日约 0、90 日 -4.71pp** ⇒ 超额主要是池子/风格 beta，不是
+    横截面选股 alpha；AVOID 也不是“会跌”；
   - `value-scorecard` 增强：按 stock/date/signal 去重、verdict 规范化、
     by_mos/by_month、`sufficient_20/60/120`、单位 pp、warnings；
   - 报告 `docs/signal-research-20261213.md`；
