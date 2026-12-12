@@ -82,9 +82,11 @@
 | `release-v0.12.42.md` | v0.12.42 契约探针口径修正（补 v0.12.41 门禁） |
 | `release-v0.12.43.md` | v0.12.43 交易策略优化阶段 + 仓库卫生 |
 | `release-v0.12.44.md` | v0.12.44 :8081 完全遵循母项目 + 研究启动 |
+| `release-v0.12.45.md` | v0.12.45 反机械执行 + 数据质量闸 |
 | `strategy-cadence-weekly.md` | 周频调仓（可选频率策略）设计、执行闸、配置与回滚 |
 | `shadow-value-20261213.md` | 影子价值组合：母 BUY+buy_zone 在 2026-07~12 的模拟结果 |
 | `factor-ic-20261213.md` | 母筛选因子横截面 IC 研究（质量正、成长/score 负，样本有限） |
+| `decision-principles.md` | 决策原则：反抠字眼、分析/执行分层、数据 fail-closed |
 | `strategy-component-review-20261213.md` | 子项目策略部件审视（数据/选股/仓位/执行/风控/评价） |
 | `research-program.md` | 价值/通用策略研究计划：文献、数据、因子、样本外、门禁 |
 | `literature-review-value-20261213.md` | 价值投资文献初步调研（摘要级，未全文复现） |

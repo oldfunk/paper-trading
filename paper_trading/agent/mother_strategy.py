@@ -218,10 +218,25 @@ def buy_violation(code: str, price: float, refs: dict[str, dict], *,
     sig = str(r.get("signal") or "").upper()
     if sig != "BUY":
         return f"母策略信号={sig}（仅 BUY 允许买入）"
-    zone = parse_price_zone(r.get("buy_zone"))
+    zone_text = str(r.get("buy_zone") or "").strip()
+    # 数据完整性：BUY 但连买入区间都没有，子项目不能用“猜”的价格下单。
+    # 市值口径区间（含“亿/市值”）保留旧行为：只校验 signal。
+    if not zone_text:
+        return "母策略买入区间缺失（数据不完整，fail-closed）"
+    zone = parse_price_zone(zone_text)
     if zone and price and price > 0:
         lo, hi = zone
         if (lo is not None and price < lo) or (hi is not None and price > hi):
             rng = f"{'' if lo is None else lo}-{'' if hi is None else hi}"
+            # 与区间偏离过大时，先怀疑数据口径/单位/复权问题，而不是
+            # 让子项目去“猜”母项目的真实意思。
+            gap = None
+            if hi is not None and price > hi and hi > 0:
+                gap = price / hi - 1
+            elif lo is not None and price < lo and price > 0:
+                gap = lo / price - 1
+            if gap is not None and gap > 0.5:
+                return (f"现价 {price:.2f} 与母策略买入区间 {rng} 偏离过大"
+                        f"（{gap:.0%}，疑数据口径/单位异常，fail-closed）")
             return f"现价 {price:.2f} 不在母策略买入区间 {rng}"
     return None

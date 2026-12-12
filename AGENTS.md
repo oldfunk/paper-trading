@@ -15,6 +15,9 @@ Local event-driven paper trading framework for A-share markets. Pure local opera
    安全门禁/运维）自研合理**；任何"当前做法与立项约束冲突"的发现必须
    **显式上报用户**，禁止静默沿用。安全门禁（尺度/偏离/条件/止损/接线）
    是 L2 的一部分且**必须保持 fail-closed**。
+0.1 **决策原则（2026-12-13）**：禁止抠字眼式机械执行。任何“完全/必须/一律”
+   先拆目标、边界、例外、责任；分析与执行分层；数据缺失/过期/区间异常
+   fail-closed；用户要求与硬风控冲突先说明。见 `docs/decision-principles.md`。
 1. **Never fabricate market data** — always fetch via `AkshareFetcher` or read from local SQLite
 2. **Never bypass risk checks** — all orders must go through `RiskManager`
 3. **T+1 is mandatory** — `available_volume` must be 0 for same-day buys; `unfreeze_t1()` only runs on next settlement

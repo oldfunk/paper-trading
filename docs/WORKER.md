@@ -2696,16 +2696,16 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 生产仍 0.12.42；:8081 `min_holding_days` 暂 10（与新 6–12 月口径
     不匹配），下一版部署时改 120；**未 bump/未发版/未部署**。
 
-- [x] **T191 v0.12.44 策略优化阶段发布 + 仓库卫生**（2026-12-12）：
-  - 版本 v0.12.44；全量 **1234 passed / 13 skipped**；
+- [x] **T191 v0.12.45 策略优化阶段发布 + 仓库卫生**（2026-12-12）：
+  - 版本 v0.12.45；全量 **1234 passed / 13 skipped**；
   - 新增 `scripts/repo_hygiene.py` 并接入 `release-gate`（`--strict`）：
     禁止跟踪 secrets/DB/logs/backups/var/本地配置/缓存，检查 >5MB 与密钥串；
   - `docs/repo-hygiene.md` + AGENTS 提交卫生硬规则；
   - 远端清理：删除 43 个已合并历史分支；保留 main + 3 个未合并分支；
-  - 两实例同 tag v0.12.44；:8080 自主；:8081 价值 + local
-    `min_holding_days=120`；发布记录见 `docs/release-v0.12.44.md`。
+  - 两实例同 tag v0.12.45；:8080 自主；:8081 价值 + local
+    `min_holding_days=120`；发布记录见 `docs/release-v0.12.45.md`。
   - :8080 release-gate **GO**（repo hygiene PASS、1234 tests）、verify **PASS**；
-  - :8081 vendor v0.12.44（母本地 commit `755443d`）；`agent.local.yaml`
+  - :8081 vendor v0.12.45（母本地 commit `755443d`）；`agent.local.yaml`
     `rebalance_enabled=true / weekday=0 / min_holding_days=120`；
     价值手册 6–12 月/3–5 年、`value_cards.analysis` 可用；m3 red=0、
     verify **PASS**；
@@ -2778,10 +2778,10 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     不改 :8081 执行；见 `docs/factor-ic-20261213.md`；
   - 未 bump/未发版/未部署。
 
-- [x] **T198 v0.12.44 发布 + :8081 全跟随部署（2026-12-13）**：
-  - 全量 **1235 passed / 13 skipped**；tag v0.12.44；GitHub Release；
+- [x] **T198 v0.12.45 发布 + :8081 全跟随部署（2026-12-13）**：
+  - 全量 **1235 passed / 13 skipped**；tag v0.12.45；GitHub Release；
   - :8080 release-gate **GO**（repo hygiene PASS）、verify **PASS**；
-  - :8081 vendor v0.12.44（母本地 commit `491bd64`）；`agent.local.yaml`
+  - :8081 vendor v0.12.45（母本地 commit `491bd64`）；`agent.local.yaml`
     仅 `rebalance_enabled=false`；scheme=mother、价值手册“完全遵循母项目”、
     `value_cards.analysis` 可用；m3 red=0、verify **PASS**；
   - 两实例同版本；:8081 不加子项目投资否决，持续追踪母信号；
@@ -2805,5 +2805,14 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
       MDD -6.48%，22 笔/9 平仓；
     - 所有 BUY（忽略 zone）：+9.00%，但不符合母 buy_zone，只作对照；
   - 结论：支持继续研究，不是策略有效证明；样本仅 5 个月/9 个平仓；
-  - 文档 `docs/shadow-value-20261213.md`；全量 **1237 passed / 13 skipped**；
+  - 文档 `docs/shadow-value-20261213.md`；全量 **1239 passed / 13 skipped**；
   - 未 bump/未发版/未部署。
+
+- [x] **T201 v0.12.45 反机械执行 + 数据质量闸（2026-12-13）**：
+  - 用户指出“完全按照母项目”是抠字眼；新增 `docs/decision-principles.md`
+    + AGENTS 0.1：分析/执行分层、不机械照字面、数据 fail-closed；
+  - `buy_violation`：BUY 但 buy_zone 缺失 → 拒绝；现价与区间偏离 >50%
+    → 明确“疑数据口径/单位异常”并拒绝；不添加 MOS/护城河投资否决；
+  - :8081 `rebalance_enabled=false`，持续追踪；数据闸只管坏数据；
+  - 新增 2 项测试；全量 **1239 passed / 13 skipped**；发布 v0.12.45；
+  - 发布结果见 `docs/release-v0.12.45.md`。

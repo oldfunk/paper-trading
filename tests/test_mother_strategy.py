@@ -81,6 +81,19 @@ def test_buy_inside_zone_passes():
     assert buy_violation("002558", 18.27, REFS) is None
 
 
+def test_buy_without_zone_is_rejected_as_data_issue():
+    refs = {"002558": {**REFS["002558"], "buy_zone": ""}}
+    why = buy_violation("002558", 18.27, refs)
+    assert why and "区间缺失" in why
+
+
+def test_far_zone_is_flagged_as_data_issue():
+    refs = {"601899": {**REFS["601899"], "signal": "BUY",
+                       "buy_zone": "8-14"}}
+    why = buy_violation("601899", 24.76, refs)
+    assert why and "偏离过大" in why and "买入区间" in why
+
+
 def test_marketcap_zone_only_checks_signal():
     """市值口径无法对价：BUY 放行，非 BUY 仍拒。"""
     assert buy_violation("000426", 19.81, REFS) is None
