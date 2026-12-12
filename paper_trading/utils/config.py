@@ -68,7 +68,16 @@ def load_config(path: str | Path = "config.yaml") -> dict[str, Any]:
     account = raw.get("account", {})
     strategy = raw.get("strategy", {})
     risk = raw.get("risk", {})
-    agent = raw.get("agent", {})
+    agent = dict(raw.get("agent") or {})
+    # 每个实例的本机覆盖（gitignored）：只影响 agent 段，用于“同一份代码、
+    # 不同策略/频率”。支持两种形状：
+    #   agent: {rebalance_enabled: true, ...}
+    #   rebalance_enabled: true
+    local_path = Path(path).with_name("agent.local.yaml")
+    local = _read_yaml(local_path)
+    local_agent = local.get("agent") if isinstance(local.get("agent"), dict) else local
+    if isinstance(local_agent, dict):
+        agent.update(local_agent)
 
     tcfg = trading_config_from_dicts(trading, account)
     def _norm_sym(s) -> str:

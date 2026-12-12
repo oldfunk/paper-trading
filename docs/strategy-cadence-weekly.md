@@ -33,13 +33,29 @@
 | `agent/loop.py::_execute_actions` | 非调仓日 buy 直接拒；非调仓日常规 sell 拒；未满最短持有期的常规 sell 拒；`exit_type` 落审计 |
 | `agent/loop.py::_arm_conditions` | 非调仓日拒绝新挂买入条件；卖出条件照常 |
 | `agent/prompts.py` | prompt 明确调仓日/维护日、`exit_type`、10–30 日持有期 |
-| `config.yaml` | `agent.rebalance_enabled=true`、`rebalance_weekday=0`、`min_holding_days=10` |
+| `config.yaml` | 默认 `agent.rebalance_enabled=false`；`agent.local.yaml`（gitignored）按实例开启 |
 
 ## 4. 配置开关与回滚
 
-- `agent.rebalance_enabled=false`：完全回到旧行为（日频计划可直接买卖）；
-- 代码默认 `false` 仅为了兼容回测/测试；**生产 `config.yaml` 显式 `true`**；
-- 回滚只需把该键改回 `false` 并重启，无需数据迁移；已成交/已挂条件不回写。
+- `agent.rebalance_enabled=false`（**默认**）：完全回到旧行为，AI 自主决定节奏；
+- `agent.rebalance_enabled=true`：启用周频闸；按实例写在 gitignored 的
+  `agent.local.yaml`（与 `config.yaml` 同目录）里，不动默认配置；
+- 代码默认 `false`；发布版 `config.yaml` 也保持 `false`。**:8080 保持自主**；
+  :8081 作为优化试验实例，用 `agent.local.yaml` 开启；
+- 回滚：删除/改回 `agent.local.yaml` 的键并重启，无需数据迁移；已成交/
+  已挂条件不回写。
+
+:8081（优化试验）示例：
+
+```yaml
+# 与 config.yaml 同目录；文件已 gitignore
+agent:
+  rebalance_enabled: true
+  rebalance_weekday: 0
+  min_holding_days: 10
+```
+
+:8080 不创建该文件 → 保持 AI 自主节奏。
 
 ## 5. 与旧计划/旧条件的关系
 

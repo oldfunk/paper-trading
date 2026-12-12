@@ -1297,6 +1297,9 @@ class AgentTrader:
                 system += (f"\n调仓节奏：计划执行日 {plan_date} 不是本周调仓日。"
                            "只允许 hold 和止损/止盈/论点破坏卖出；"
                            "不得新开仓、换股或挂买入条件。")
+        else:
+            system += ("\n节奏建议（非强制）：立项口径偏好低频/周频、持有 "
+                       "10–30 个交易日；你可以根据机会自主决定节奏，框架不做强制。")
         if self._is_mother():
             system += MOTHER_RULES
         from paper_trading.llm import LLMError
@@ -1664,6 +1667,9 @@ class AgentTrader:
             else:
                 system += ("\n调仓节奏：今天不是本周调仓日；只允许 hold 和"
                            "止损/止盈/论点破坏卖出，不得新开仓/换股/挂买入条件。")
+        else:
+            system += ("\n节奏建议（非强制）：立项口径偏好低频/周频、持有 "
+                       "10–30 个交易日；你可以根据机会自主决定节奏，框架不做强制。")
         if picks:
             # AI 提名的股票已由程序校验并补齐数据，可直接决策（仍在风控钳制内）
             system += ("\n本轮额外纳入以下 AI 自主提名标的（程序已校验为合法 A 股并补齐数据）："

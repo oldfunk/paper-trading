@@ -2614,14 +2614,15 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     56 笔成交、换手约 4.8x NAV，明显偏日频；
   - 新增 `strategy/cadence.py`：本周调仓日（默认周一，遇假日顺延；周五休市
     回退到本周最后交易日）；
-  - `AgentConfig` + `config.yaml`：`rebalance_enabled=true`、
-    `rebalance_weekday=0`、`min_holding_days=10`（三层接线，wiring 无断层）；
-  - `_execute_actions`：非调仓日 buy 直接拒；非调仓日常规 sell 拒；未满
+  - `AgentConfig` + `agent.local.yaml`（gitignored）：`rebalance_enabled`
+    默认 false（AI 自主）；`rebalance_weekday=0`、`min_holding_days=10`；
+    :8081 用 local override 开启，:8080 不强制；三层接线/wiring 无断层；
+  - `_execute_actions`：开启时非调仓日 buy 拒；非调仓日常规 sell 拒；未满
     最短持有期的常规 sell 拒；`exit_type` 落审计；止损/止盈/论点破坏/
     时间止损/母策略 AVOID 不受限；
-  - `_arm_conditions`：非调仓日拒绝新挂买入条件，卖出条件照常；
-  - prompt/默认手册：周频节奏、10–30 日、`exit_type`、调仓日/维护日说明；
-  - 新增 `tests/test_rebalance_cadence.py` 4 项；全量 **1223 passed / 13 skipped**；
+  - `_arm_conditions`：开启时非调仓日拒绝新挂买入条件，卖出条件照常；
+  - prompt/默认手册：关闭时只给“节奏建议（非强制）”，开启时写调仓日/维护日；
+  - 新增 `test_rebalance_cadence.py` 4 项；`test_agent_local_override.py` 2 项；
   - **按用户要求不 bump 版本/不打 tag/不发 Release/不部署**，待显式发版指令。
 
 - [x] **T186 周末检查与下周方向**（2026-12-12）：
@@ -2633,3 +2634,16 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     有色集中度 60.2%；:8081 99.3% 现金接近空转；
   - 报告 `docs/weekend-review-20261212.md`；下一步：发版周频 → 修假黄/
     摘要一致性 → 行业上限 → 决定 :8081 定位；不新增日内策略。
+
+- [x] **T187 实例级 `agent.local.yaml`（2026-12-12，未发版）**：
+  - 用户口径：:8080 保持 AI 自主，不强制周频；:8081 做优化试验；
+    两实例同一份代码，只允许策略/频率配置差异；
+  - `load_config` 读取与 `config.yaml` 同目录的 `agent.local.yaml`
+    （gitignored），只覆盖 `agent` 段；支持 `agent:` 或顶层键两种写法；
+  - 默认 `config.yaml` 的 `rebalance_enabled` 保持 **false**；
+    :8081 只在 local override 开启，不动默认/不 fork 代码；
+  - 新增 `tests/test_agent_local_override.py` 2 项；全量 **1225 passed / 13 skipped**；
+  - 周末发现 `test_liquidation_safety._seed_position` 用 `now+1天` 解冻：
+    周六跑时 +1 落在周日（T+1 解冻日已跳到周一），4 项清仓安全测试假红；
+    改为 `now+7天`，与周末/节假日无关；
+  - 未 bump 版本/未部署。

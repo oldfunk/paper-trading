@@ -16,10 +16,11 @@
 
 ## 2. 默认规则（AI 必须遵守，框架风控另有一层）
 
-0. **周频调仓（立项口径）**：日频观察/选股，常规买入/换股只在**每周调仓日**
-   执行（默认周一，遇假日顺延到本周下一个交易日）；非调仓日只允许持有、
-   止损、止盈、论点破坏卖出，不得新开仓或挂买入条件。持有目标 **10–30 个
-   交易日**；未满 10 个交易日的常规换股卖出不合格（硬止损/止盈/论点破坏除外）。
+0. **节奏建议（默认非强制）**：立项口径偏好周频/低频，常规买入/换股
+   尽量集中在每周调仓日（默认周一，遇假日顺延）；持有目标 **10–30 个
+   交易日**。`agent.rebalance_enabled` 默认 **false**，保持 AI 自主节奏；
+   需要强制周频的实例在 gitignored 的 `agent.local.yaml` 开启（:8081 做优化
+   试验，:8080 保持自主）。
 1. **趋势**：收盘 > MA20 且 MA20 > MA60（或 MA20 斜率向上）；高于 MA20 超过 5% 不追。
 2. **质量/估值**：ROE 5 年均值 ≥8%，PE ≤35 或低于行业，负债率 ≤70%，经营现金流为正；ST/停牌不碰。
 3. **相对强度**：20 日涨幅不低于沪深300，或放量突破 20 日新高；都没有时宁可 hold。
@@ -40,7 +41,7 @@
 | `paper_trading/strategy/schemes.py` | `general` 方案：title/desc/signal 20/60/rules |
 | `paper_trading/agent/prompts.py` | `SCHEME_TMPL` 注入 `{rules}` |
 | `paper_trading/agent/loop.py` | `_scheme_txt()` 把方案规则送进 AI prompt |
-| `config.yaml` | `agent.rebalance_enabled=true / rebalance_weekday=0 / min_holding_days=10`；`strategy.short_window: 20`、`long_window: 60` |
+| `config.yaml` | 默认 `agent.rebalance_enabled=false`（AI 自主）；`agent.local.yaml`（gitignored）可按实例开启；`strategy.short_window: 20`、`long_window: 60` |
 
 ## 4. 边界：默认 ≠ 强加
 
