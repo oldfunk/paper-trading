@@ -2726,3 +2726,12 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 报告 `docs/signal-research-20261213.md`；
   - 结论：**继续周验证/月归因/季评策略，不因短窗成绩改 :8081 频率**；
   - 未 bump/未发版/未部署。
+
+- [x] **T193 `strategy value-cohort` 常驻研究工具（2026-12-13，未发版）**：
+  - 新增 `strategy/value_cohort.py` + CLI `strategy value-cohort`：
+    自算 20/60/90/120 日 T+1 前向收益（不依赖母库 `ret_120`）；
+  - 输出 `by_signal`（相对基准超额）与 `cross_section`
+    （同日 BUY−全池 / BUY−AVOID / HOLD−全池），剔除池子/风格 beta；
+  - 自动 warning：120 日样本 0、20 日 <100、横截面日期 <10；
+  - 新增 `tests/test_value_cohort.py`；全量 **1235 passed / 13 skipped**；
+  - 未 bump/未发版/未部署。

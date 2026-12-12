@@ -1611,6 +1611,13 @@ def main() -> None:
     strategy_value_sc.add_argument("--since", default=None)
     strategy_value_sc.add_argument("--benchmark", default="sh000300")
     strategy_value_sc.add_argument("--json", action="store_true")
+    strategy_value_co = strategy_sub.add_parser(
+        "value-cohort", help="价值信号 cohort（只读：自算前向+横截面）")
+    strategy_value_co.add_argument("--since", default=None)
+    strategy_value_co.add_argument("--benchmark", default="sh000300")
+    strategy_value_co.add_argument("--horizons", nargs="*", type=int,
+                                   default=[20, 60, 90, 120])
+    strategy_value_co.add_argument("--json", action="store_true")
     strategy_research = strategy_sub.add_parser(
         "research", help="参数研究（样本内→样本外→前向占位；不自动写生产）")
     strategy_research.add_argument("--grid", default="ma_cross",
@@ -2564,6 +2571,21 @@ def main() -> None:
                     since=getattr(args, "since", None),
                     benchmark=str(getattr(args, "benchmark", "sh000300")
                                   or "sh000300"))
+                emit(out, ok=bool(out.get("available")),
+                     error=None if out.get("available") else out.get("reason"))
+                if not out.get("available"):
+                    sys.exit(3)
+            elif cmd == "value-cohort":
+                from paper_trading.strategy.value_cohort import (
+                    build_value_cohort,
+                )
+
+                out = build_value_cohort(
+                    since=getattr(args, "since", None),
+                    benchmark=str(getattr(args, "benchmark", "sh000300")
+                                  or "sh000300"),
+                    horizons=getattr(args, "horizons", [20, 60, 90, 120])
+                    or (20, 60, 90, 120))
                 emit(out, ok=bool(out.get("available")),
                      error=None if out.get("available") else out.get("reason"))
                 if not out.get("available"):

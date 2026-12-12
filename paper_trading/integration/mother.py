@@ -914,6 +914,96 @@ def value_snapshot(codes: Iterable[str], mother: Optional[Path] = None,
                  note=note, max_age_days=3)
 
 
+def price_panel(codes: Iterable[str], start: str, end: str,
+                mother: Optional[Path] = None,
+                ttl: float = TTL_QUOTES) -> dict:
+    """按 code/日期区间取日线（开/收），用于信号 cohort 研究。
+
+    返回 block：`data={code: [{date, open, close}]}`；缺失的 code 为空列表。
+    只读；价格口径优先 `close_qfq`，缺失逐行回退 `close`。
+    """
+    codes = sorted({str(c).strip().zfill(6) for c in (codes or [])
+                    if str(c).strip()})
+    if not codes:
+        return unavailable("无代码")
+    conn = _conn(mother)
+    if conn is None or not _has(conn, "kline_daily",
+                                ("code", "trade_date", "open", "close")):
+        if conn is not None:
+            conn.close()
+        return unavailable("母库无 kline_daily 或不可读")
+    try:
+        has_qfq = _has(conn, "kline_daily", ("close_qfq",))
+        cols = "code, trade_date, open, close" + (", close_qfq" if has_qfq else "")
+        q = ",".join("?" * len(codes))
+
+        def _fetch():
+            return [dict(r) for r in conn.execute(
+                f"SELECT {cols} FROM kline_daily"
+                f" WHERE code IN ({q}) AND trade_date BETWEEN ? AND ?"
+                " ORDER BY code, trade_date",
+                (*codes, str(start)[:10], str(end)[:10])).fetchall()]
+
+        try:
+            rows = _cached(f"panel:{_dbkey(conn)}:{start}:{end}:{','.join(codes)}",
+                           ttl, _fetch)
+        except Exception:                   # noqa: BLE001
+            rows = []
+        data = {c: [] for c in codes}
+        for r in rows:
+            c = str(r.get("code") or "")
+            if c not in data:
+                continue
+            close = r.get("close_qfq")
+            if close is None:
+                close = r.get("close")
+            data[c].append({"date": _as_date(r.get("trade_date")),
+                            "open": r.get("open"), "close": close})
+        asof = max((x["date"] for xs in data.values() for x in xs), default=None)
+        return block(data, mother_source("kline_daily"), asof=asof,
+                     max_age_days=3)
+    finally:
+        try:
+            conn.close()
+        except Exception:                   # noqa: BLE001
+            pass
+
+
+def benchmark_bars(code: str = "sh000300", start: str = "2000-01-01",
+                   end: str = "2100-01-01",
+                   mother: Optional[Path] = None,
+                   ttl: float = TTL_QUOTES) -> dict:
+    """基准指数在日期区间内的收盘序列（只读）。"""
+    conn = _conn(mother)
+    if conn is None or not _has(conn, "benchmark_daily",
+                                ("code", "trade_date", "close")):
+        if conn is not None:
+            conn.close()
+        return unavailable("母库无 benchmark_daily 或不可读")
+    try:
+        def _fetch():
+            return [{"date": _as_date(r["trade_date"]),
+                     "close": r["close"]} for r in conn.execute(
+                "SELECT trade_date, close FROM benchmark_daily"
+                " WHERE code=? AND trade_date BETWEEN ? AND ?"
+                " ORDER BY trade_date",
+                (str(code), str(start)[:10], str(end)[:10])).fetchall()]
+
+        try:
+            rows = _cached(f"benchbars:{_dbkey(conn)}:{code}:{start}:{end}",
+                           ttl, _fetch)
+        except Exception:                   # noqa: BLE001
+            rows = []
+        asof = rows[-1]["date"] if rows else None
+        return block(rows, mother_source("benchmark_daily"), asof=asof,
+                     max_age_days=3)
+    finally:
+        try:
+            conn.close()
+        except Exception:                   # noqa: BLE001
+            pass
+
+
 def benchmark(codes: Iterable[str], days: int = 60,
               mother: Optional[Path] = None,
               ttl: float = TTL_QUOTES) -> dict:
