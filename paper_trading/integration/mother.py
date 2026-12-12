@@ -1312,12 +1312,15 @@ def outcome_samples(*, benchmark: str = "sh000300",
         return unavailable("母库无 analysis_outcome 或不可读")
     try:
         cols = _has(conn, "analysis_outcome", ("benchmark_code",))
+        has_mos = _has(conn, "analysis_outcome", ("mos_at_entry",))
 
         def _fetch():
             base = """SELECT analysis_id, stock_code, stock_name, analysis_date,
                              signal, confidence, verdict, entry_price,
                              ret_20, ret_60, ret_120, excess_20, excess_60,
                              excess_120"""
+            if has_mos:
+                base += ", mos_at_entry"
             if cols:
                 base += ", benchmark_code FROM analysis_outcome WHERE 1=1"
                 args: list = []
