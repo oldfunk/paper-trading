@@ -6,9 +6,9 @@ from paper_trading.strategy.mother_playbook import MOTHER_VALUE_RULES
 
 
 def test_mother_value_playbook_has_safety_margin_and_signals():
-    for kw in ("安全边际", "signal == BUY", "buy_zone", "buy_zone_suspect",
-               "ROE", "stop_loss", "take_profit", "6–12", "3–5 年",
-               "不参考 MA", "AVOID", "exit_type"):
+    for kw in ("完全遵循母项目", "不另设", "signal=BUY", "buy_zone",
+               "AVOID", "stop_loss", "take_profit", "不额外设最短持有期",
+               "moat_weak"):
         assert kw in MOTHER_VALUE_RULES, kw
 
 

@@ -81,7 +81,10 @@
 | `release-v0.12.41.md` | v0.12.41 双实例分工 + 价值手册 + 价值研究卡 |
 | `release-v0.12.42.md` | v0.12.42 契约探针口径修正（补 v0.12.41 门禁） |
 | `release-v0.12.43.md` | v0.12.43 交易策略优化阶段 + 仓库卫生 |
+| `release-v0.12.44.md` | v0.12.44 :8081 完全遵循母项目 + 研究启动 |
 | `strategy-cadence-weekly.md` | 周频调仓（可选频率策略）设计、执行闸、配置与回滚 |
+| `research-program.md` | 价值/通用策略研究计划：文献、数据、因子、样本外、门禁 |
+| `literature-review-value-20261213.md` | 价值投资文献初步调研（摘要级，未全文复现） |
 | `value-validation-gates.md` | 价值策略快速验证门禁：不等 120 天的早期刹车 |
 | `signal-research-20261213.md` | 母价值信号 cohort 研究：方向/样本/阶段偏差 |
 | `repo-hygiene.md` | 提交卫生：禁止入库清单、检查命令、远端分支/发布流程 |

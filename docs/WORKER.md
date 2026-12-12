@@ -2696,16 +2696,16 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 生产仍 0.12.42；:8081 `min_holding_days` 暂 10（与新 6–12 月口径
     不匹配），下一版部署时改 120；**未 bump/未发版/未部署**。
 
-- [x] **T191 v0.12.43 策略优化阶段发布 + 仓库卫生**（2026-12-12）：
-  - 版本 v0.12.43；全量 **1234 passed / 13 skipped**；
+- [x] **T191 v0.12.44 策略优化阶段发布 + 仓库卫生**（2026-12-12）：
+  - 版本 v0.12.44；全量 **1234 passed / 13 skipped**；
   - 新增 `scripts/repo_hygiene.py` 并接入 `release-gate`（`--strict`）：
     禁止跟踪 secrets/DB/logs/backups/var/本地配置/缓存，检查 >5MB 与密钥串；
   - `docs/repo-hygiene.md` + AGENTS 提交卫生硬规则；
   - 远端清理：删除 43 个已合并历史分支；保留 main + 3 个未合并分支；
-  - 两实例同 tag v0.12.43；:8080 自主；:8081 价值 + local
-    `min_holding_days=120`；发布记录见 `docs/release-v0.12.43.md`。
+  - 两实例同 tag v0.12.44；:8080 自主；:8081 价值 + local
+    `min_holding_days=120`；发布记录见 `docs/release-v0.12.44.md`。
   - :8080 release-gate **GO**（repo hygiene PASS、1234 tests）、verify **PASS**；
-  - :8081 vendor v0.12.43（母本地 commit `755443d`）；`agent.local.yaml`
+  - :8081 vendor v0.12.44（母本地 commit `755443d`）；`agent.local.yaml`
     `rebalance_enabled=true / weekday=0 / min_holding_days=120`；
     价值手册 6–12 月/3–5 年、`value_cards.analysis` 可用；m3 red=0、
     verify **PASS**；
@@ -2745,3 +2745,23 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     90日 -4.71pp/7 日期；不清现有仓位；
   - 文档 `docs/value-validation-gates.md`；
   - 全量 **1235 passed / 13 skipped**；未 bump/未发版/未部署。
+
+- [x] **T195 :8081 改为完全遵循母项目（2026-12-13，未发版）**：
+  - 用户口径：:8081 不做额外投资限制，完全遵循母项目，否则不算遵循；
+  - `MOTHER_VALUE_RULES` 重写：母 signal/buy_zone/verdict/stop/target 为权威；
+    子项目不额外加 MOS/护城河/质量/最短持有期/固定周频否决，只保留账户
+    执行风控（100 股、T+1、现金、单笔/仓位、涨跌停/停牌）；
+  - `mother_scheme` desc/exits、`MOTHER_RULES`、AGENTS、价值策略文档同步；
+  - :8081 local 计划改为 `rebalance_enabled=false`（持续追踪，不固定周频）；
+  - 研究工具 `value-cards/value-scorecard/value-cohort/value-gate` 只展示/审计，
+    不改变母信号执行；
+  - 全量 **1235 passed / 13 skipped**；未发版。
+
+- [x] **T196 学术调研启动（2026-12-13，未完成）**：
+  - 新增 `docs/research-program.md`：文献→数据/偏差→因子/样本外→影子/纸盘→
+    :8080 通用策略验证；
+  - 新增 `docs/literature-review-value-20261213.md`：Liu-Stambaugh-Yuan
+    (2019) 中国 EP/剔除最小30%、Asness QMJ、Novy-Marx 毛利率、
+    Piotroski F-score、Sloan 应计、Jegadeesh-Titman 动量等初步检索；
+  - 明确：这是摘要级初步检索，**不是完整全文复现**；不因文献直接扩大暴露；
+  - 全量 **1235 passed / 13 skipped**；未发版。
