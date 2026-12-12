@@ -41,3 +41,11 @@
 - 数据闸不是投资观点否决；只拒绝“无法确认价格/区间/时效”的坏数据；
 - 研究结论不限制 :8081 执行母信号；
 - 不因短期成绩改交易频率。
+
+## 5. 发布结果
+
+- :8080 release-gate **GO**（repo hygiene PASS、1239 tests）、verify **PASS**；
+- :8081 vendor v0.12.45（母本地 commit `17fd73b`）、m3 red=0、verify **PASS**；
+- :8081 `agent.local.yaml` 仅 `rebalance_enabled=false`；规则为“遵循母方向 +
+  数据质量闸”，不是 MOS/护城河投资否决；
+- 两实例统一 v0.12.45；周一 08:45/09:45 自动化已更新。

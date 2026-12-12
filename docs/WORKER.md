@@ -2816,3 +2816,8 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - :8081 `rebalance_enabled=false`，持续追踪；数据闸只管坏数据；
   - 新增 2 项测试；全量 **1239 passed / 13 skipped**；发布 v0.12.45；
   - 发布结果见 `docs/release-v0.12.45.md`。
+  - :8080 release-gate **GO**（repo hygiene PASS）、verify **PASS**；
+  - :8081 vendor v0.12.45（母本地 commit `17fd73b`）；`agent.local.yaml`
+    仅 `rebalance_enabled=false`；规则“遵循母方向+数据质量闸”；m3 red=0、
+    verify **PASS**；
+  - 两实例统一 0.12.45；周一自动化已更新。
