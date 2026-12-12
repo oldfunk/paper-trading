@@ -84,6 +84,7 @@
 | `release-v0.12.44.md` | v0.12.44 :8081 完全遵循母项目 + 研究启动 |
 | `strategy-cadence-weekly.md` | 周频调仓（可选频率策略）设计、执行闸、配置与回滚 |
 | `factor-ic-20261213.md` | 母筛选因子横截面 IC 研究（质量正、成长/score 负，样本有限） |
+| `strategy-component-review-20261213.md` | 子项目策略部件审视（数据/选股/仓位/执行/风控/评价） |
 | `research-program.md` | 价值/通用策略研究计划：文献、数据、因子、样本外、门禁 |
 | `literature-review-value-20261213.md` | 价值投资文献初步调研（摘要级，未全文复现） |
 | `value-validation-gates.md` | 价值策略快速验证门禁：不等 120 天的早期刹车 |

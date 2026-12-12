@@ -17,6 +17,7 @@ def test_general_playbook_is_advisory_not_forced():
     assert "周频调仓（立项口径）" not in GENERAL_RULES
     assert "rebalance_enabled" in GENERAL_RULES
     assert "风格自主" in GENERAL_RULES and "style" in GENERAL_RULES
+    assert "质量/现金流优先" in GENERAL_RULES
 
 
 def test_mother_scheme_uses_value_playbook(monkeypatch):
