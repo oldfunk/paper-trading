@@ -33,7 +33,21 @@ class _Mother:
                          for i in range(4)]}
 
 
-def test_value_cohort_forward_and_cross_section():
+def test_value_gate_classification():
+    from paper_trading.strategy.value_cohort import classify_value_cohort
+
+    def cohort(m60, n60, w60, m90, n90):
+        return {"available": True, "asof": "2026-12-11",
+                "cross_section": {
+                    "60": {"buy_minus_all": {"n_dates": n60,
+                                             "mean_pp": m60, "win": w60}},
+                    "90": {"buy_minus_all": {"n_dates": n90,
+                                             "mean_pp": m90, "win": None}},
+                }}
+    assert classify_value_cohort(cohort(-0.04, 7, 0.43, -4.71, 7))["decision"] == "reject"
+    assert classify_value_cohort(cohort(3.0, 8, 0.6, -1.0, 7))["decision"] == "watch"
+    assert classify_value_cohort(cohort(3.0, 8, 0.6, 1.0, 7))["decision"] == "candidate"
+    assert classify_value_cohort(cohort(1.0, 3, 0.5, 0.5, 3))["decision"] == "insufficient"
     out = build_value_cohort(mother=_Mother(), horizons=(2, 120))
     assert out["available"] is True
     assert out["n"] == 2                      # 去重后 BUY + AVOID

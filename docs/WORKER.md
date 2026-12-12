@@ -2735,3 +2735,13 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 自动 warning：120 日样本 0、20 日 <100、横截面日期 <10；
   - 新增 `tests/test_value_cohort.py`；全量 **1235 passed / 13 skipped**；
   - 未 bump/未发版/未部署。
+
+- [x] **T194 价值策略快速门禁（2026-12-13，未发版）**：
+  - 新增 `strategy value-gate`：基于同日横截面 60/90 日 spread 做
+    `insufficient/watch/candidate/reject` 早期判定；
+  - 预注册阈值：60日 n≥6 且 ≤0 → reject；≥+2pp 且胜率≥55%、90日不转负
+    → candidate；90日 ≤0 → reject；
+  - 当前生产数据判定 **reject（暂不加新价值暴露）**：60日 -0.04pp/7 日期、
+    90日 -4.71pp/7 日期；不清现有仓位；
+  - 文档 `docs/value-validation-gates.md`；
+  - 全量 **1235 passed / 13 skipped**；未 bump/未发版/未部署。

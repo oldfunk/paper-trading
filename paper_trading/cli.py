@@ -1618,6 +1618,15 @@ def main() -> None:
     strategy_value_co.add_argument("--horizons", nargs="*", type=int,
                                    default=[20, 60, 90, 120])
     strategy_value_co.add_argument("--json", action="store_true")
+    strategy_value_gate = strategy_sub.add_parser(
+        "value-gate", help="价值策略早期门禁（只读：横截面 spread → decision）")
+    strategy_value_gate.add_argument("--since", default=None)
+    strategy_value_gate.add_argument("--benchmark", default="sh000300")
+    strategy_value_gate.add_argument("--min-n", type=int, default=6,
+                                     dest="min_n")
+    strategy_value_gate.add_argument("--target-pp", type=float, default=2.0,
+                                     dest="target_pp")
+    strategy_value_gate.add_argument("--json", action="store_true")
     strategy_research = strategy_sub.add_parser(
         "research", help="参数研究（样本内→样本外→前向占位；不自动写生产）")
     strategy_research.add_argument("--grid", default="ma_cross",
@@ -2590,6 +2599,20 @@ def main() -> None:
                      error=None if out.get("available") else out.get("reason"))
                 if not out.get("available"):
                     sys.exit(3)
+            elif cmd == "value-gate":
+                from paper_trading.strategy.value_cohort import (
+                    build_value_cohort, classify_value_cohort,
+                )
+
+                cohort = build_value_cohort(
+                    since=getattr(args, "since", None),
+                    benchmark=str(getattr(args, "benchmark", "sh000300")
+                                  or "sh000300"),
+                    horizons=(20, 60, 90, 120))
+                out = classify_value_cohort(
+                    cohort, min_n=int(getattr(args, "min_n", 6) or 6),
+                    target_pp=float(getattr(args, "target_pp", 2.0) or 2.0))
+                emit(out, ok=True)
             elif cmd == "research":
                 from paper_trading.strategy.research import run_research
 

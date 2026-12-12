@@ -82,6 +82,7 @@
 | `release-v0.12.42.md` | v0.12.42 契约探针口径修正（补 v0.12.41 门禁） |
 | `release-v0.12.43.md` | v0.12.43 交易策略优化阶段 + 仓库卫生 |
 | `strategy-cadence-weekly.md` | 周频调仓（可选频率策略）设计、执行闸、配置与回滚 |
+| `value-validation-gates.md` | 价值策略快速验证门禁：不等 120 天的早期刹车 |
 | `signal-research-20261213.md` | 母价值信号 cohort 研究：方向/样本/阶段偏差 |
 | `repo-hygiene.md` | 提交卫生：禁止入库清单、检查命令、远端分支/发布流程 |
 | `trading-strategy-doctrine.md` | 交易策略优化纲领：母子边界、三个时钟、验证与评审门禁 |

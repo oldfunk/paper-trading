@@ -90,6 +90,60 @@ def _agg(rs: list[dict], horizon: int) -> dict:
             if vals else None}
 
 
+def classify_value_cohort(out: dict, *,
+                          min_n: int = 6,
+                          target_pp: float = 2.0,
+                          target_win: float = 0.55) -> dict:
+    """预注册的快速门禁：用同日横截面 spread 决定“能不能加暴露”。
+
+    这不是“策略有效”的最终证明，而是**避免等 120 天**的早期刹车：
+    - 60/90 日同日 BUY−全池 在足够日期上 <=0 → reject（不再加仓）；
+    - 60 日 >=target_pp 且胜率 >=target_win、90 日不为负 → candidate；
+    - 其他 → watch/insufficient。
+    """
+    if not out or not out.get("available"):
+        return {"decision": "insufficient",
+                "reasons": ["cohort 不可用"],
+                "thresholds": {"min_n": min_n, "target_pp": target_pp,
+                               "target_win": target_win}}
+    cs = out.get("cross_section") or {}
+
+    def _m(h: str) -> dict:
+        return ((cs.get(str(h)) or {}).get("buy_minus_all") or {})
+
+    m60, m90 = _m(60), _m(90)
+    n60, n90 = int(m60.get("n_dates") or 0), int(m90.get("n_dates") or 0)
+    s60, s90 = m60.get("mean_pp"), m90.get("mean_pp")
+    w60 = m60.get("win")
+    reasons = []
+    if n60 < min_n and n90 < min_n:
+        reasons.append(f"横截面有效日期不足（60d={n60}, 90d={n90} < {min_n}）")
+        decision = "insufficient"
+    elif n60 >= min_n and s60 is not None and s60 <= 0:
+        decision = "reject"
+        reasons.append(f"60日 BUY−全池 {s60}pp <= 0（{n60} 个日期）")
+    elif (n60 >= min_n and s60 is not None and s60 >= target_pp
+          and w60 is not None and w60 >= target_win):
+        decision = "candidate"
+        reasons.append(f"60日 BUY−全池 {s60}pp、胜率 {w60}（{n60} 个日期）")
+        if s90 is not None and s90 < 0:
+            decision = "watch"
+            reasons.append(f"但 90日 {s90}pp 转负，需继续观察")
+    elif n90 >= min_n and s90 is not None and s90 <= 0:
+        decision = "reject"
+        reasons.append(f"90日 BUY−全池 {s90}pp <= 0（{n90} 个日期）")
+    else:
+        decision = "watch"
+        reasons.append(f"60日 BUY−全池 {s60}pp、胜率 {w60}；未达 candidate 门槛")
+    return {"decision": decision, "reasons": reasons,
+            "metrics": {"n60": n60, "mean60_pp": s60, "win60": w60,
+                        "n90": n90, "mean90_pp": s90},
+            "thresholds": {"min_n": min_n, "target_pp": target_pp,
+                           "target_win": target_win},
+            "asof": out.get("asof"),
+            "note": "早期门禁，不是最终策略结论；reject 只表示暂不加暴露"}
+
+
 def build_value_cohort(*, since: Optional[str] = None,
                        benchmark: str = "sh000300",
                        horizons: Iterable[int] = (20, 60, 90, 120),
