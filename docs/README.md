@@ -80,7 +80,9 @@
 | `release-v0.12.40.md` | v0.12.40 rq worker 超时可配 |
 | `release-v0.12.41.md` | v0.12.41 双实例分工 + 价值手册 + 价值研究卡 |
 | `release-v0.12.42.md` | v0.12.42 契约探针口径修正（补 v0.12.41 门禁） |
+| `release-v0.12.43.md` | v0.12.43 交易策略优化阶段 + 仓库卫生 |
 | `strategy-cadence-weekly.md` | 周频调仓（可选频率策略）设计、执行闸、配置与回滚 |
+| `repo-hygiene.md` | 提交卫生：禁止入库清单、检查命令、远端分支/发布流程 |
 | `trading-strategy-doctrine.md` | 交易策略优化纲领：母子边界、三个时钟、验证与评审门禁 |
 | `value-strategy-8081.md` | :8081 母项目价值策略定位、权威输入、执行手册 |
 | `mother-signal-audit-20261212.md` | 母价值信号覆盖/买入区间审计（只读） |

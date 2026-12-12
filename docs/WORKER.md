@@ -2695,3 +2695,12 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 全量 **1234 passed / 13 skipped**；
   - 生产仍 0.12.42；:8081 `min_holding_days` 暂 10（与新 6–12 月口径
     不匹配），下一版部署时改 120；**未 bump/未发版/未部署**。
+
+- [x] **T191 v0.12.43 策略优化阶段发布 + 仓库卫生**（2026-12-12）：
+  - 版本 v0.12.43；全量 **1234 passed / 13 skipped**；
+  - 新增 `scripts/repo_hygiene.py` 并接入 `release-gate`（`--strict`）：
+    禁止跟踪 secrets/DB/logs/backups/var/本地配置/缓存，检查 >5MB 与密钥串；
+  - `docs/repo-hygiene.md` + AGENTS 提交卫生硬规则；
+  - 远端清理：删除 43 个已合并历史分支；保留 main + 3 个未合并分支；
+  - 两实例同 tag v0.12.43；:8080 自主；:8081 价值 + local
+    `min_holding_days=120`；发布记录见 `docs/release-v0.12.43.md`。

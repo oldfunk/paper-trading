@@ -280,6 +280,8 @@ After any trading operation, verify:
 Update ONLY via `git pull` — never scp/rsync files (that breaks LF endings and bypasses history).
 `data.db` / `paper_account.db` / `venv/` are gitignored and survive pulls untouched.
 
+**提交卫生（2026-12-12，用户要求）**：远端仓库只放代码/测试/文档/脚本；`secrets.local.json`、`*.db`、`logs/`、`backups/`、`var/`、`*.local.yaml`、`__pycache__/` 等本机数据绝不提交。提交前跑 `python scripts/repo_hygiene.py --strict`，发布门禁已内置；每次发布按 `docs/repo-hygiene.md` 的检查单执行。远端已合并历史分支定期清理，未合并分支保留。
+
 **两实例同一份代码（2026-12-12 用户要求）**：:8080 与 :8081 只在**策略/频率配置**上不同——:8080 独立/万能型 AI 自主交易，:8081 母项目价值策略（按价值纪律中期持有），不允许在任一实例 fork 代码。允许的差异只放 gitignored 的 `strategy.local.yaml` / `engine.local.yaml` / `agent.local.yaml`；子项目默认提交 `config.yaml` 的默认策略（AI 自主、`rebalance_enabled=false`）。所有 vendor/合并由子项目侧负责，母项目只开发自身能力。
 
 已知环境坑（踩过，写在这里省时间）：
