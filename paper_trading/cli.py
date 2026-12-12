@@ -1627,6 +1627,17 @@ def main() -> None:
     strategy_value_gate.add_argument("--target-pp", type=float, default=2.0,
                                      dest="target_pp")
     strategy_value_gate.add_argument("--json", action="store_true")
+    strategy_shadow = strategy_sub.add_parser(
+        "shadow-value", help="影子价值组合（只读：按母 BUY/AVOID 模拟，不下单）")
+    strategy_shadow.add_argument("--since", default="2026-07-01")
+    strategy_shadow.add_argument("--cash", type=float, default=100000.0)
+    strategy_shadow.add_argument("--max-positions", type=int, default=5,
+                                 dest="max_positions")
+    strategy_shadow.add_argument("--hold-days", type=int, default=120,
+                                 dest="hold_days")
+    strategy_shadow.add_argument("--entry-filter", choices=("zone", "none"),
+                                 default="zone", dest="entry_filter")
+    strategy_shadow.add_argument("--json", action="store_true")
     strategy_research = strategy_sub.add_parser(
         "research", help="参数研究（样本内→样本外→前向占位；不自动写生产）")
     strategy_research.add_argument("--grid", default="ma_cross",
@@ -2613,6 +2624,23 @@ def main() -> None:
                     cohort, min_n=int(getattr(args, "min_n", 6) or 6),
                     target_pp=float(getattr(args, "target_pp", 2.0) or 2.0))
                 emit(out, ok=True)
+            elif cmd == "shadow-value":
+                from paper_trading.strategy.shadow_value import build_shadow_value
+
+                out = build_shadow_value(
+                    since=str(getattr(args, "since", "2026-07-01")
+                              or "2026-07-01"),
+                    initial_cash=float(getattr(args, "cash", 100000.0)
+                                       or 100000.0),
+                    max_positions=int(getattr(args, "max_positions", 5) or 5),
+                    hold_days=int(getattr(args, "hold_days", 120) or 120),
+                    entry_filter=str(getattr(args, "entry_filter", "zone")
+                                     or "zone"),
+                    fee_cfg=getattr(bridge, "config", None))
+                emit(out, ok=bool(out.get("available")),
+                     error=None if out.get("available") else out.get("reason"))
+                if not out.get("available"):
+                    sys.exit(3)
             elif cmd == "research":
                 from paper_trading.strategy.research import run_research
 

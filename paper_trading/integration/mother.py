@@ -1097,6 +1097,48 @@ def news(codes: Optional[Iterable[str]] = None, limit: int = 20,
     return unavailable("母库与本地均无新闻")
 
 
+def screening_history(since: Optional[str] = None,
+                      mother: Optional[Path] = None,
+                      ttl: float = TTL_SCREENING) -> dict:
+    """历史筛选行（按 run_date 升序；只读，供影子组合研究）。
+
+    返回 block：`data={"rows": [{run_id, run_date, code, name, score,
+    ai_trade_strategy, ai_failed}]}`。
+    """
+    conn = _conn(mother)
+    if conn is None or not _has(conn, "screening_result",
+                                ("run_id", "run_date", "code",
+                                 "ai_trade_strategy")):
+        if conn is not None:
+            conn.close()
+        return unavailable("母库无 screening_result 历史或不可读")
+    try:
+        def _fetch():
+            q = ("SELECT run_id, run_date, code, name, score,"
+                 " ai_trade_strategy, ai_failed FROM screening_result")
+            args: list = []
+            if since:
+                q += " WHERE run_date >= ?"
+                args.append(str(since)[:10])
+            q += " ORDER BY run_date, score DESC"
+            return [dict(r) for r in conn.execute(q, args).fetchall()]
+
+        try:
+            rows = _cached(f"scrhist:{_dbkey(conn)}:{since or '-'}",
+                           ttl, _fetch)
+        except Exception:                   # noqa: BLE001
+            rows = []
+        asof = max((_as_date(r.get("run_date")) for r in rows
+                    if r.get("run_date")), default=None)
+        return block({"rows": rows}, mother_source("screening_result"),
+                     asof=asof, max_age_days=7)
+    finally:
+        try:
+            conn.close()
+        except Exception:                   # noqa: BLE001
+            pass
+
+
 def screening_detail(local_pool: Optional[list] = None,
                      mother: Optional[Path] = None,
                      ttl: float = TTL_SCREENING) -> dict:
