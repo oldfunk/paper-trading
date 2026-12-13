@@ -2834,7 +2834,10 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 文档纠正：执行口径以 `ai_trade_strategy` 为准，`ai_analysis` 只用于
     研究卡展示，不额外作为子项目否决；
   - 新增解析/闸门/触发/持有期测试；全量 **1281 passed / 14 skipped**；
-    发布 v0.12.46。
+    发布 v0.12.46（tag `e3f8e3f`）；
+  - :8080 release-gate **GO**、verify **PASS**；:8081 按 tag 干净 vendor
+    （母仓 `bd2a4a4`）：母 gate **1716 passed**、vendor **1281 passed**，
+    verify **PASS**、m3 red=0；过期条件单 #2 已标 expired。
 
 - [x] **T203 审计分支 muse/t86-wiring-fix 复核合并（2026-12-13）**：
   - 逐 diff 复核 + 分支全量 892 passed / 14 skipped（2 条失败为本分支
