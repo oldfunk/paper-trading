@@ -2870,6 +2870,14 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 文档 `docs/general-strategy-oos-20261213.md`；全量 **1292 passed / 14 skipped**；
     未发版。
 
+- [x] **T207 仓库卫生（2026-12-13，审计 #17 P2）**：
+  - `git worktree prune` 清除 33 个失效 worktree；当前只剩主树 +
+    `pt-hotfix` + `pt-pr6`，无 prunable；
+  - 删除 42 个已完全合并的本地分支（先确认 `git branch --no-merged main`
+    为空；逐个 `git branch -d`，不强制）；
+  - 保留未合并 `worker/batch1-qoder`（ahead 10）与当前 worktree 使用的
+    `hotfix/1118-fill-key`、`review/pr6`；未改代码。
+
 - [x] **T203 审计分支 muse/t86-wiring-fix 复核合并（2026-12-13）**：
   - 逐 diff 复核 + 分支全量 892 passed / 14 skipped（2 条失败为本分支
     基线早于 main 的周末日期夹具，main 已修，非分支引入）；
