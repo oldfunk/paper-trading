@@ -88,6 +88,7 @@
 | `strategy-cadence-weekly.md` | 周频调仓（可选频率策略）设计、执行闸、配置与回滚 |
 | `shadow-value-20261213.md` | 影子价值组合：母 BUY+buy_zone 在 2026-07~12 的模拟结果 |
 | `shadow-cost-20261213.md` | 影子组合成本/容量敏感性：双边滑点、0.10 元压力、持仓数量 |
+| `general-strategy-oos-20261213.md` | :8080 通用规则基线 250 日样本外：MA 弱、RSI reject |
 | `factor-ic-20261213.md` | 母筛选因子横截面 IC 研究（质量正、成长/score 负，样本有限） |
 | `decision-principles.md` | 决策原则：反抠字眼、分析/执行分层、数据 fail-closed |
 | `strategy-component-review-20261213.md` | 子项目策略部件审视（数据/选股/仓位/执行/风控/评价） |
