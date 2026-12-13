@@ -17,7 +17,7 @@
 | 实例 | 定位 | 策略 | 频率 |
 |---|---|---|---|
 | **:8080** | 独立交易能力 | 通用/万能型：趋势、质量、相对强度、事件等，AI 自主 | 由 AI 判断；周频只是建议，不强制 |
-| **:8081** | 母项目价值策略 | 完全遵循母 `ai_trade_strategy` + `ai_analysis`；子项目不额外加投资否决 | 持续追踪母信息；不固定周频 |
+| **:8081** | 母项目价值策略 | 执行以母 `ai_trade_strategy` 为准（signal/区间/止损/目标）；`ai_analysis` 用于研究卡展示；子项目不额外加投资否决 | 持续追踪母信息；不固定周频 |
 
 两实例**同一份代码**，差异只在 `strategy.local.yaml` / `agent.local.yaml` /
 `engine.local.yaml` 等本机配置；禁止 fork 代码。
@@ -67,14 +67,17 @@
 
 子项目应优先解析母库结构化字段，而不是只读一句 signal：
 
-- `ai_trade_strategy`：signal/confidence/buy_zone/stop_loss/target/take_profit；
-- `ai_analysis` JSON：`verdict`、`intrinsic_value.margin_of_safety`、
+- **执行口径** `ai_trade_strategy`：signal/confidence/buy_zone/stop_loss/
+  target/take_profit；代码闸门只消费这一层；
+- **研究卡** `ai_analysis` JSON：`verdict`、`intrinsic_value.margin_of_safety`、
   `price_tiers`、`moat_evaluation`、`management_score`、`info_richness`、
   `veto_checklist`、`reverse_thinking`、`investment_strategy`；
+  只展示/审计，不额外作为子项目投资否决；
 - `financial_summary` / `dividend` / `outcomes` / `market_regime`。
 
 缺失/过期/`ai_failed` 显式 `unavailable`；不填 0、不猜、不因为“母项目看过”
-就放松安全边际。
+就放松安全边际。买入区间缺失/占位/PE/PB 倍数 fail-closed；明确“亿/市值”
+口径无法对价，按已声明例外只校验 signal。
 
 ## 6. 板块/行业分析
 

@@ -2821,3 +2821,27 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     仅 `rebalance_enabled=false`；规则“遵循母方向+数据质量闸”；m3 red=0、
     verify **PASS**；
   - 两实例统一 0.12.45；周一自动化已更新。
+
+- [x] **T202 母侧审计复核 v0.12.45（2026-12-13，v0.12.46）**：
+  - 上游 `stock-dashboard` 审计（Issue #18）五条发现逐条复现，全部成立：
+    `N/A`/`暂无`/`不适用` 等占位区间放行、PE/PB 文本误当价格、
+    价格+市值混合文本整段放行、买入条件单绕过母信号闸、AVOID 不撤销
+    已挂买入条件、`_held_trading_days` 只看 30 根日线；
+  - 修复：`classify_buy_zone` 三分类（price/market_cap/invalid）；
+    占位/否定/PE/PB → fail-closed；混合文本取价格部分；明确“亿/市值”
+    为已声明例外（只校验 signal）；`_arm_conditions` 接母信号闸并撤销
+    失效买入条件；`ConditionRunner` 触发时再校验；持有期窗口不足时补取；
+  - 文档纠正：执行口径以 `ai_trade_strategy` 为准，`ai_analysis` 只用于
+    研究卡展示，不额外作为子项目否决；
+  - 新增解析/闸门/触发/持有期测试；全量 **1281 passed / 14 skipped**；
+    发布 v0.12.46。
+
+- [x] **T203 审计分支 muse/t86-wiring-fix 复核合并（2026-12-13）**：
+  - 逐 diff 复核 + 分支全量 892 passed / 14 skipped（2 条失败为本分支
+    基线早于 main 的周末日期夹具，main 已修，非分支引入）；
+  - 保留 5 项仍有效修复：`_raw_has_today` fail-closed、`close_prices`
+    require_today、`_submitted_keys` 真提交才占位、`extra` 禁覆盖顶层键、
+    `aggregate_day_from_minutes` 只回退上一交易日；
+  - `cli.py` tick 写回取 main 的 `apply_outcomes` + 策略归属，**不**采用
+    分支旧版 mark 写法；合并后全量 **1247 passed / 14 skipped**；
+  - 结论：不因“审计”标签直接放行，保留证据、删除已被 main 超越的重复改动。

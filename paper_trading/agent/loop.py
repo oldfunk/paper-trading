@@ -627,6 +627,18 @@ class AgentTrader:
         if not bars:
             return None
         try:
+            first = min(b.timestamp.date().isoformat() for b in bars)
+            if entry < first:
+                # 调用方只取了 30 根日线；entry 更早时这个窗口覆盖不到建仓日，
+                # 直接数会把 30 天当全部（min_holding_days>30 时错误锁仓）。
+                # 补足到 min_holding_days 以上再数；仍覆盖不到才放弃闸门。
+                limit = max(40, int(getattr(self.cfg, "min_holding_days", 0) or 0) + 10)
+                bars = self.bridge.bar_source.get_bars(sym, limit=limit)
+                if not bars:
+                    return None
+                first = min(b.timestamp.date().isoformat() for b in bars)
+                if entry < first:
+                    return None
             return sum(1 for b in bars
                        if entry <= b.timestamp.date().isoformat() < str(today)[:10])
         except Exception:                   # noqa: BLE001
@@ -754,11 +766,9 @@ class AgentTrader:
 
     def _mother_refs(self) -> tuple[dict[str, dict], Optional[str]]:
         """母筛选最新一轮的策略引用 -> ({code: refs}, asof)。"""
-        from paper_trading.agent.mother_strategy import refs_from_screening
-        from paper_trading.integration.mother import screening_detail
+        from paper_trading.agent.mother_strategy import current_refs
 
-        block = screening_detail() or {}
-        return refs_from_screening(block), block.get("asof")
+        return current_refs()
 
     def _mother_block(self, sym: str, price: float) -> Optional[str]:
         """买入闸门：母策略视角下不合规就返回原因（非母方案恒 None）。"""
@@ -952,21 +962,74 @@ class AgentTrader:
         except Exception as e:                # noqa: BLE001 - 条件单失败不阻断主决策
             return [], [{"why": f"解析异常：{type(e).__name__}: {e}"}]
 
+    @staticmethod
+    def _condition_price_hint(cond: dict) -> float:
+        """条件单触发时的价格提示：价格型用 cond_value，其他类型返回 0。
+
+        pct_* 的 cond_value 是百分比，绝不能当价格传给母策略区间校验；
+        返回 0 表示“只校验 signal/数据完整性，价格留到触发时再校验”。
+        """
+        try:
+            if str(cond.get("cond_type") or "").startswith("price_"):
+                return float(cond.get("cond_value") or 0)
+        except (TypeError, ValueError):
+            pass
+        return 0.0
+
+    def _mother_cancel_buy_conditions(self, orders, refs: dict[str, dict],
+                                      asof: Optional[str]) -> list[dict]:
+        """母方案：撤销已挂但不再合规的买入条件（AVOID/HOLD/区间失效/数据缺失）。
+
+        只在母方案生效。触发时的最后一道校验在 ConditionRunner；这里负责
+        把计划阶段已经能判死的条件清掉，避免面板常亮“待触发”和次日误成交。
+        """
+        if not self._is_mother():
+            return []
+        from paper_trading.agent.mother_strategy import buy_violation
+
+        today = datetime.now().date().isoformat()
+        cancelled: list[dict] = []
+        for d in orders.pending():
+            if str(d.get("side") or "") != "buy":
+                continue
+            sym = str(d.get("symbol") or "")
+            why = buy_violation(sym, self._condition_price_hint(d), refs,
+                                asof=asof, today=today)
+            if not why:
+                continue
+            if orders.cancel(int(d["id"]), why=f"母策略复核：{why}"):
+                cancelled.append({"id": d["id"], "symbol": sym, "why": why})
+        return cancelled
+
     def _arm_conditions(self, conditions: list, *, actions: Optional[list] = None,
                         dry_run: bool = False) -> dict:
         """校验并挂条件单；与直接动作/已有条件重复的条目跳过。
 
         这里不负责成交。真正的盘中触发由 ConditionRunner 每分钟完成，
         与规则引擎共用风控、费用和日内预算。
+
+        母方案：买入条件与直接买入走同一道 `buy_violation` 闸；已挂买入
+        条件在母信号转非 BUY/区间失效时先撤销（即使本批没有新条件）。
         """
-        empty = {"created": [], "rejected": [], "skipped": []}
-        if dry_run or not conditions:
+        empty = {"created": [], "rejected": [], "skipped": [], "cancelled": []}
+        if dry_run:
             return empty
         try:
             from paper_trading.engine.conditional import ConditionalOrders
 
             orders = ConditionalOrders(
                 getattr(self.bridge, "account_db_path", "paper_account.db"))
+            if self._is_mother():
+                try:
+                    refs, asof = self._mother_refs()
+                except Exception:                       # noqa: BLE001 - 缺失就按空处理
+                    refs, asof = {}, None
+                cancelled = self._mother_cancel_buy_conditions(orders, refs, asof)
+            else:
+                refs, asof = {}, None
+                cancelled = []
+            if not conditions:
+                return {**empty, "cancelled": cancelled}
             direct = {
                 (str(a.get("symbol") or ""), str(a.get("action") or "").lower())
                 for a in (actions or []) if isinstance(a, dict)
@@ -986,6 +1049,9 @@ class AgentTrader:
             skipped: list[dict] = []
             arm_rejected: list[dict] = []
             _health_block = self._health_block()
+            _mother = self._is_mother()
+            if _mother:
+                from paper_trading.agent.mother_strategy import buy_violation
             # G2-6（2026-12-08）：买入条件也按“单笔买入上限”预裁，别等到
             # 盘中触发才被风控拒（夜间复核 179–182/186：value 15k/20k 超
             # NAV10% ≈9.3k，触发必拒，还会在面板留一串 rejected）。
@@ -1020,6 +1086,17 @@ class AgentTrader:
                     if _vol == 0 and _val > _buy_cap:
                         c = {**c, "value": _buy_cap,
                              "value_original": _val}
+                if side == "buy" and _mother:
+                    # 母方案：买入条件与直接买入同一道闸（2026-12-13 母侧审计）。
+                    # 价格型用触发价；pct_* 用 0（只校验 signal/数据，价格留到触发）。
+                    why = buy_violation(
+                        sym, self._condition_price_hint(c), refs, asof=asof,
+                        today=datetime.now().date().isoformat())
+                    if why:
+                        arm_rejected.append(
+                            {"id": 0, "symbol": sym,
+                             "why": f"母策略：{why}（不挂买入条件）"})
+                        continue
                 if side == "buy" and not self._is_rebalance_day(
                         datetime.now().date().isoformat()):
                     arm_rejected.append(
@@ -1058,6 +1135,7 @@ class AgentTrader:
             res["rejected"] = list(res.get("rejected") or []) + arm_rejected
             res["n_rejected"] = len(res["rejected"])
             res["skipped"] = skipped
+            res["cancelled"] = cancelled
             return res
         except Exception as e:                # noqa: BLE001 - 条件单故障不能回滚已成交动作
             return {**empty, "error": f"{type(e).__name__}: {e}"}

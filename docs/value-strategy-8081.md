@@ -8,31 +8,47 @@
 
 ## 1. 权威输入（母项目）
 
+**执行口径**（代码闸门直接消费）：
+
 - `screening_result.ai_trade_strategy`：`signal`（BUY/HOLD/AVOID）、
-  `buy_zone`、`stop_loss`、`target_price`、`take_profit`；
-- `ai_analysis`：`verdict`、`intrinsic_value`、`margin_of_safety`、
-  `price_tiers`、护城河/管理层/信息充分度/一票否决/反向思考；
+  `buy_zone`、`stop_loss`、`target_price`、`take_profit`、`confidence`；
 - `screening_result`：score、PE/PB/ROE、股息率、reason、strategy_tags、
   score_detail；
 - `ai_watchlist` / `thesis`：论点、卖出条件、催化；
 - `financial_summary`、`dividend`、`outcomes`、`market_regime`。
+
+**研究/展示口径**（不直接作为执行否决）：
+
+- `ai_analysis`：`verdict`、`intrinsic_value`、`margin_of_safety`、
+  `price_tiers`、护城河/管理层/信息充分度/一票否决/反向思考；
+- `value-cards` / `value-scorecard` / `value-cohort` / `value-gate` 只读解析。
+
+执行上下文目前注入 `ai_trade_strategy` 的结构化字段；`ai_analysis` 的
+verdict/MOS/护城河等由研究卡展示。用户已明确禁止子项目额外加 MOS/护城河/
+质量/持有期/周频投资否决，所以**不把自由文本 verdict 二次解释成执行否决**。
+"遵循母项目"的范围是母项目结构化交易方向，不是复制母项目全部分析文本。
 
 缺失/过期一律 `unavailable`，不填 0、不猜；母分析缺失时不买。
 
 ## 2. 执行原则：不额外加子项目投资否决
 
 - **买入**：母 `signal=BUY` 且现价在母 `buy_zone` 内 → 执行；
-  母 HOLD/AVOID/`verdict` 不通过 → 不买；
+  母 HOLD/AVOID/分析过期/`ai_failed` → 不买；
 - **卖出**：母 AVOID → 全清；母 stop_loss/take_profit/target/论点破坏 → 执行；
 - **不额外设**：子项目的 MOS/护城河/质量/最短持有期/固定周频等
   投资否决条件；这些只作为研究卡展示/审计，不改变母方向；
 - **只保留执行风控**：100 股整数倍、T+1、现金、单笔/仓位、涨跌停/停牌；
   这些是账户安全，不是投资观点；
-- **数据完整性闸（2026-12-13 修正）**：BUY 但买入区间缺失 → 不交易；
-  买入区间与现价偏离 >50% → 不交易并标“数据口径/单位异常”；缺失/过期/
-  `ai_failed` → 不交易。这些不是投资否决，而是不拿坏数据下单；
-- **持续追踪**：每天读母项目最新 `ai_analysis`/`ai_trade_strategy`/财务/
-  论点；母信号、区间、止损/目标变化时更新计划；没有新信息不重复交易。
+- **数据完整性闸（2026-12-13 审计后修正）**：BUY 但买入区间缺失、
+  `N/A`/`unknown`/`暂无`/`无买入区间`/`不适用`/`暂不建议`/`观望` 等占位或
+  否定文本、PE/PB 倍数文本 → 不交易；明确“亿/市值”口径是已声明例外
+  （无法对价，只校验 signal）；价格+市值混合文本按价格部分校验；区间与
+  现价偏离 >50% → 不交易并标“数据口径/单位异常”；缺失/过期/`ai_failed`
+  → 不交易。这些不是投资否决，而是不拿坏数据下单；
+- **买入条件单同闸**：条件单与直接买入共用 `buy_violation`；挂单时校验、
+  触发时再校验；母信号转 HOLD/AVOID/分析失效时撤销已挂买入条件；
+- **持续追踪**：每天读母项目最新 `ai_trade_strategy`/财务/论点；母信号、
+  区间、止损/目标变化时更新计划；没有新信息不重复交易。
 
 ## 3. 与 :8080 的差异
 
@@ -66,6 +82,7 @@
 - `value-scorecard` / `value-cohort` / `value-gate` 是**研究工具**，
   不是 :8081 的投资限制；`reject` 只用于研究结论，不改变母信号执行。
 - 下一步：
-  1. 发版 v0.12.44：:8081 改为完全遵循母项目、`rebalance_enabled=false`；
-  2. 开始学术文献 + 数据/偏差 + 严格回测（见 `docs/research-program.md`）；
+  1. v0.12.46 已修复母侧审计的区间解析/条件单绕过；等母侧按 tag 干净
+     vendor 后更新 :8081；
+  2. 继续学术文献 + 数据/偏差 + 严格回测（见 `docs/research-program.md`）；
   3. 行业上限暂不加；不以子项目研究结论否决母项目的 BUY/AVOID。
