@@ -2844,7 +2844,10 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     当价格（Issue #19）；复核确认，属低概率残余；
   - `_VALUATION` 去掉 `\b`；价格匹配后检查紧邻前缀 PE/PB/市盈率/市净率
     与后缀“倍”；保留“远处估值 + 近处价格”的真实区间；
-  - 新增拒绝/保护用例；全量 **1291 passed / 14 skipped**；发布 v0.12.47。
+  - 新增拒绝/保护用例；全量 **1291 passed / 14 skipped**；发布 v0.12.47；
+  - :8080 release-gate **GO**、verify **PASS**；:8081 按 tag vendor
+    （母仓 `25aaf28`）：母 gate **1716**、vendor **1291**、verify **PASS**、
+    m3 red=0；Issue #19 关闭。
 
 - [x] **T203 审计分支 muse/t86-wiring-fix 复核合并（2026-12-13）**：
   - 逐 diff 复核 + 分支全量 892 passed / 14 skipped（2 条失败为本分支
