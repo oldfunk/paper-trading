@@ -2910,4 +2910,8 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     无分钟线；`verify-instance.sh` 对交易日 `minute_bars=0` 判 FAIL；
   - 修复：检查 `positions where total_volume>0`，0 持仓时 WARN 跳过；
     非交易日/盘前保留 WARN，有持仓仍严格 FAIL；
-  - 新增源级回归测试；全量 **1295 passed / 14 skipped**；发布 v0.12.49。
+  - 新增源级回归测试；全量 **1295 passed / 14 skipped**；发布 v0.12.49
+    （tag `d4e175c`）；
+  - :8080 release-gate **GO**、verify **PASS**；:8081 按 tag vendor
+    （母仓 `6e5e80b`）：母 **1716** / vendor **1295**，verify **PASS**
+    （空仓 minute WARN）、m3 verify/daily-check red=0。
