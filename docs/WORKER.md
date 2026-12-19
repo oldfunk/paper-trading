@@ -2967,7 +2967,13 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
   - 修复：只导入 `paper_trading.engine.config.load_engine_config`，按相同语义
     判定（缺省 rqalpha / legacy|rqalpha 合法 / 其他 unknown），不依赖 numpy；
   - 验证：Windows 本地 **1314 passed / 15 skipped**（verify 功能测试在
-    Linux gate 运行）；发布 v0.12.52；生产证据 **<待回填>**。
+    Linux gate 运行）；发布 v0.12.52（tag `4650c4f`）；:8080 release-gate **GO**
+    （1315/14、ops red=[]/warn=qfq、m3 red=0、面板五接口 200）、verify-instance
+    0.12.52 **PASS**（executor=rqalpha、本实例 rq tick cron OK）、重启 health 200；
+    :8081 按 tag vendor（母仓 `6038044`、gate 母 1737 / vendor 1315）、
+    verify-instance 0.12.52 **PASS**（executor=rqalpha + rq tick cron OK）、
+    m3 daily-check red=0（warn=周末 plan_chain/heartbeat）、ops red=[]/warn=[]、
+    重启 health 200。
 
 - [x] **T213 :8081 卖出纪律/计划事实校验 + verify-instance 底座修复（Issue #21，v0.12.51）**：
   - 修复 v0.12.50 verify-instance 的 EXECUTOR bash 命令替换 heredoc 运行时
