@@ -191,3 +191,44 @@ def test_ledger_init_state_excludes_due_t1_rows_when_today_given(broker):
     st_due = ledger_init_state(str(broker.db_path), today=fz["unfreeze_date"])
     assert st_due["positions"] == {"000651.XSHE": 1000}
     assert st_due["frozen"] == {}
+
+
+def test_record_close_nav_after_snapshot_projection_matches_snapshot_total(broker):
+    """L2-E：NAV 的现金/持仓数量来自快照投影后的账本，总资产与框架快照一致。"""
+    snap = _snap_for_buy()
+    assert ld.post_session(broker, {"trades": [mktrade()],
+                                    "account_snapshot": snap},
+                           today=TODAY, fp="fp-nav")["ok"]
+    # 造同目录 data.db：raw 当日行存在（record_close_nav 的定稿价闸门）
+    with sqlite3.connect(str(broker.db_path.parent / "data.db")) as c:
+        c.execute("CREATE TABLE daily_bars_raw (symbol TEXT, timestamp TEXT,"
+                  " close REAL)")
+        c.execute("INSERT INTO daily_bars_raw VALUES (?,?,?)",
+                  ("000651", f"{TODAY}T00:00:00", 38.0))
+    out = ld.record_close_nav(broker, {"000651": 38.0}, today=TODAY, fp="fp-nav")
+    assert out["recorded"] is True
+    assert out["total_value"] == pytest.approx(snap["total_value"], abs=0.01)
+    assert out["cash"] == pytest.approx(snap["cash"], abs=0.01)
+    assert out["market_value"] == pytest.approx(38000.0, abs=0.01)
+
+
+def test_cross_day_unfreeze_then_fresh_state_rebuild(broker):
+    """L2-D：跨日解冻 + 状态目录丢失后从账本重建，可卖量不再被重新冻结。"""
+    from paper_trading.integration.rq_engine.runner import ledger_init_state
+
+    snap = _snap_for_buy()
+    assert ld.post_session(broker, {"trades": [mktrade()],
+                                    "account_snapshot": snap},
+                           today=TODAY, fp="fp-d1")["ok"]
+    fz = _rows(broker, "t1_freeze")[0]
+    next_day = fz["unfreeze_date"]
+    # 下一交易日 rq tick 开头先按业务日释放到期冻结（写回账本）
+    assert broker.unfreeze_t1(next_day) == 1
+    # 状态重建（模拟 state 丢失：全新读账本得到期初三件套）
+    st = ledger_init_state(str(broker.db_path), today=next_day)
+    assert st["positions"] == {"000651.XSHE": 1000}
+    assert st["frozen"] == {}
+    fresh = PaperBroker(db_path=str(broker.db_path), config=TradingConfig(initial_cash=CASH))
+    pos = fresh.get_position("000651")
+    assert (pos.total_volume, pos.available_volume) == (1000, 1000)
+    assert all(r["is_unfrozen"] == 1 for r in _rows(broker, "t1_freeze"))

@@ -34,13 +34,14 @@
 
 ### Phase L1：先堵默认口子（低风险，立即做）
 
-- [ ] L1-A `engine/optimize.py`：`_evaluate` / `grid_search` / `walk_forward` 默认
+- [x] L1-A `engine/optimize.py`：`_evaluate` / `grid_search` / `walk_forward` 默认
   `engine="rqalpha"`；仅显式 `"legacy"` 才走自研回测；非法值直接报错。
-- [ ] L1-B 补测试：默认参数必须 rqalpha；未知 engine fail-closed；直接调用 legacy
-  测试显式传参。
-- [ ] L1-C 新增只读边界审计工具 `scripts/legacy_boundary_audit.py`（列出默认值、
+- [x] L1-B 补测试：默认参数必须 rqalpha；未知 engine fail-closed；直接调用 legacy
+  测试显式传参（`tests/test_legacy_boundary.py`、`test_engine_cond.py`、
+  `test_walk_forward_overfit_gap.py`）。
+- [x] L1-C 新增只读边界审计工具 `scripts/legacy_boundary_audit.py`（列出默认值、
   legacy 可达出口、`submit_order` 调用点），纳入关键测试/常看证据。
-- [ ] L1-D 文档同步：AGENTS / founding-mandate / ROADMAP / development-plan 记录
+- [x] L1-D 文档同步：AGENTS / founding-mandate / ROADMAP / development-plan 记录
   2026-12-19 用户原则与本计划。
 
 **验收**：全量测试通过；`optimize` 默认 rqalpha；无未解释的生产默认 legacy 路径。
@@ -53,25 +54,41 @@
 建仓日/峰值等元数据由成交审计维护（rqalpha `init_positions` 不带历史成本，这部分
 是必要的 L2 成本元数据，不参与撮合/拒单）。
 
-- [ ] L2-A `mod_entry.py`：在 `POST_SETTLEMENT` 采集 `account_snapshot`
+- [x] L2-A `mod_entry.py`：在 `POST_SETTLEMENT` 采集 `account_snapshot`
   （`cash/frozen_cash/total_value/positions[{quantity,closable,avg_price,last_price}]`）
-  写进 evidence；无事件时 fail-loud 留痕（不悄悄缺快照）。
-- [ ] L2-B `ledger.post_session`：evidence 带 `account_snapshot` 时走快照投影：
-  先验费用分量/幂等/审计 orders+fills，再调用 `PaperBroker.apply_rqalpha_snapshot`；
-  快照缺失/字段非法/与成交后预期不一致 → 告警/fail-closed，禁止半本账。
-- [ ] L2-C `PaperBroker`：新增权威快照落库（现金/数量/可卖量/冻结行）；保留
-  `avg_cost`（含费成本）/`entry_day`/`peak_price` 作为成本元数据；现金/数量/可卖量
-  不再由自研公式决定。`apply_external_fill` 旧路径仅保留给显式 legacy 回滚/旧测试。
-- [ ] L2-D T+1 边界：`ledger_init_state` 支持按业务日计算有效冻结（已到解冻日的
-  `t1_freeze` 不再注入框架），防止跨日重新冻结；补跨日/状态丢失测试。
-- [ ] L2-E 收盘 NAV：`record_close_nav` 与持仓数量/现金取自快照投影后的账本；
-  金额口径保持与历史 NAV 连续（并说明报表估值公式与 L1 持仓/现金来源的边界）。
+  写进 evidence；无事件时 fail-loud 留痕（不悄悄缺快照）。采集逻辑独立到
+  `integration/rq_engine/account_snapshot.py` 便于无 rqalpha 单测。
+- [x] L2-B `ledger.post_session`：evidence 带 `account_snapshot` 时走快照投影：
+  先验费用分量/幂等/写入前对账（当前账本+本次新成交 == 快照现金/持仓），再审计
+  orders+fills 并调用 `PaperBroker.apply_rqalpha_snapshot`；快照缺失/字段非法/
+  对账不一致/投影失败 → 告警/fail-closed，禁止半本账；`require_snapshot=True`
+  且缺快照有成交时拒落（`rq tick`/`rq day` 路径）。
+- [x] L2-C `PaperBroker`：新增权威快照落库 `apply_rqalpha_snapshot`（现金/数量/
+  可卖量/冻结行）；保留 `avg_cost`（含费成本）/`entry_day`/`peak_price` 作为成本
+  元数据；现金/数量/可卖量不再由自研公式决定。`apply_external_fill` 现在只负责
+  订单/成交审计行、幂等守卫与成本元数据，最终账户状态由快照投影覆盖；旧路径仍
+  供显式 legacy 回滚/旧测试。
+- [x] L2-D T+1 边界：`ledger_init_state(account_db, today=...)` 支持按业务日计算
+  有效冻结（已到解冻日的 `t1_freeze` 不再注入框架）；`rq tick` 开盘先
+  `unfreeze_t1(today)` 写回到期解冻，防止跨日重新冻结。
+- [x] L2-E 收盘 NAV：`record_close_nav` 在快照投影之后读取账本现金/持仓数量，
+  金额公式保持与历史 NAV 连续；单测锁定投影后总资产 == 快照 `total_value`。
 - [ ] L2-F 测试与对账：
-  - 单元：快照投影现金/数量/可卖/冻结/成本元数据/幂等/非法快照拒绝/无快照回退；
-  - 副本 parity：真实 `:8081` 账本副本 rqalpha 1m 会话买入/卖出双场景，比较
-    快照现金/持仓/可卖/T+1/费用/NAV 与旧账本逐项一致；
-  - 崩溃/重启/state 丢失/`ledger reset-state` 演练；
-  - 影子观察至少 2-3 个交易日或周末副本+周一开盘核对后再全量切换。
+  - [x] 单元：`tests/test_snapshot_projection.py`（11 项）覆盖快照投影现金/数量/
+    可卖/冻结/成本元数据/幂等/非法快照拒绝/无快照回退/跨日解冻/NAV/辅助采集；
+  - [x] 副本 parity（真实 `:8081` 账本副本，2026-12-18 rqalpha 1m 会话）：
+    卖出 002215 100@6.70（费 5.3417，现金 93,981.97→94,646.63，剩 002648 100）
+    与买入 002648 100@25.47（费 5.02547，现金 94,646.63→91,429.948，002648
+    200 股/可卖 100/冻结 100 至 2026-12-21）双场景，快照现金/持仓/可卖/T+1/
+    费用/NAV 与旧账本逐笔一致；同一 evidence 重放幂等（posted=[]、skipped=1、
+    数值不变）；
+  - [x] 状态丢失/跨日：全新状态目录从 `ledger_init_state` 重建成功；`today=`
+    解冻日不再注入冻结，`unfreeze_t1` 后可用量恢复全额；`ledger reset-state`
+    副本演练（`/tmp/pt-l2-drill`）状态目录改名为 `live.pre-reset-20261219-210100`、
+    `op_log[ledger:reset-state]` 留痕、money_untouched 现金 93,981.97351/持仓
+    200 股不变；
+  - [ ] 影子观察：v0.12.53 周末发布，2026-12-21（周一）开盘/收盘核对首日 rq tick
+    快照投影与 `m3 daily-check`/`ops check`（至少 1 个交易日，异常按回滚 tag）。
 
 **验收**：`:8080`/`:8081` 都为 rqalpha 快照投影落账；`verify-instance` PASS、
 `m3 daily-check` red=0、`ops check` red=[]；旧账本数值对照差异 0 或全部有归因；
@@ -120,3 +137,14 @@
 ## 4. 执行记录
 
 - 2026-12-19：本计划立项（用户批准 L1/L2/L3 全部开始，周末尽量推进）。
+- 2026-12-19：**L1 完成**：`optimize.py` 默认 rqalpha + 非法 engine fail-closed；
+  新增 `scripts/legacy_boundary_audit.py`（--strict 通过）与
+  `tests/test_legacy_boundary.py`；直接调 legacy 的测试显式传参。
+- 2026-12-19：**L2 A–E 完成**：`account_snapshot.py` + `mod_entry` POST_SETTLEMENT
+  采快照；`ledger.post_session` 写入前对账 + 投影；`PaperBroker.apply_rqalpha_snapshot`；
+  `rq tick` 业务日释放到期 T+1 + `ledger_init_state(today=)`；NAV 使用投影后账本；
+  本地单元 11 项 + 副本买卖 parity 双场景 + 跨日/状态丢失/reset-state 演练通过。
+- 2026-12-19：文档按 2026-12-19 用户原则同步（AGENTS/founding-mandate/ROADMAP/
+  development-plan/README/architecture-map）；下一交易日观察首日生产快照投影。
+- 2026-12-19：v0.12.53 发布（L1 默认收口 + L2 账本快照投影）——部署/验证证据见
+  `docs/release-v0.12.53.md` 与 `docs/WORKER.md`（发布后回填）。
