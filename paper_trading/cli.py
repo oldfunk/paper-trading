@@ -1523,7 +1523,8 @@ def _ledger_apply(bridge, res: dict, today: str, *, dry: bool = False) -> dict:
 
     ev = res.get("evidence") or {}
     out = _ld.post_session(bridge.broker, ev, today=today,
-                           fp=str((res.get("fingerprint") or "")), dry_run=dry)
+                           fp=str((res.get("fingerprint") or "")), dry_run=dry,
+                           require_snapshot=True)
     if dry:
         out["nav"] = {"recorded": False, "reason": "dry_run"}
         return out
@@ -2866,7 +2867,13 @@ def main() -> None:
                 # `runner.ledger_init_state`（交易所映射只判一次）。读不出就拒开
                 # 会话：拿"空账户"去交易是 11-05 P0 的另一半。
                 try:
-                    st0 = _rq.ledger_init_state(acct_db)
+                    # Phase L2 D：交易日开始先按业务日释放到期 T+1 冻结行，
+                    # 再按有效冻结传给框架（避免跨日把已解冻仓重新冻住）。
+                    try:
+                        bridge.broker.unfreeze_t1(today)
+                    except Exception as _fz_exc:          # noqa: BLE001
+                        logger.warning(f"rq tick unfreeze_t1 失败（继续只读判定）：{_fz_exc}")
+                    st0 = _rq.ledger_init_state(acct_db, today=today)
                 except Exception as exc:            # noqa: BLE001
                     _beat(f"error: ledger_init: {type(exc).__name__}: {exc}", ok=False)
                     emit({"ok": False,
