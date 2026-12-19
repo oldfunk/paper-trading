@@ -89,7 +89,37 @@
 
 ## 4. 发布/部署与验证
 
-**（发布后回填：两实例 release-gate/verify/daily-check/ops/health 证据）**
+- 发布：tag **v0.12.53**（commit `3e1d0e2`），GitHub Release
+  `https://github.com/oldfunk/paper-trading/releases/tag/v0.12.53`；
+- 本地 Windows 全量：**1328 passed / 15 skipped**（232s）；
+- **:8080** 部署 `3e1d0e2`：
+  - `deploy/release-gate.sh`：**GO**（Linux 生产 venv **1329 passed / 14 skipped**，
+    repo hygiene PASS、ops check PASS red=[] / warn=`qfq`、data contract /
+    raw-coverage / qfq-check PASS、m3 daily-check red=0 / warn=2（周末
+    `plan_chain`/`heartbeat`，green=11/skipped=7）、面板五接口 200）；
+  - 重启 `paper-trading-dashboard.service` active，`/api/health`
+    `healthy=True/alerts=None`（ok=True）；
+  - `verify-instance.sh --root /home/nec/paper-trading --port 8080 --expect 0.12.53`：
+    **PASS**（`[OK] 版本 0.12.53`、`[INFO] engine.executor=rqalpha`、
+    `[OK] cron: rq tick（本实例 /home/nec/paper-trading）`，周末 minute/overview
+    两条 WARN 属已知口径）；最新计划 #47（2026-12-21 pending）；
+- **:8081** 按 tag 干净 vendor：
+  - 母仓 `origin/main` 基线 `3c1bd7b`，subtree 合入 tag `v0.12.53`（vendor merge
+    `c138ee3` / squash `d0d49f2`），基线/文档提交 `74e1a78`（`gate-baseline-vendor.txt`
+    1315→1329）；
+  - 隔离 worktree gate（`/tmp/sd-vendor-v01253`）：**母项目 1747 passed**（下限
+    1747）/ **vendor 1329 passed / 14 skipped**（下限 1315，更新后 1329）；
+  - 生产 `/home/nec/stock-dashboard` `git pull` 到 `74e1a78`，重启
+    `paper-trading-parent.service` active，版本 **0.12.53**；
+  - `verify-instance.sh --root /home/nec/stock-dashboard/paper_trading --port 8081
+    --expect 0.12.53 --allow-external-minute`：**PASS**（`[INFO] engine.executor=rqalpha`、
+    `[OK] cron: rq tick（本实例 /home/nec/stock-dashboard/paper_trading）`、
+    最新计划 39 / 2026-12-21 pending、`/api/health healthy=True`）；
+  - `m3 daily-check`：ok=True、red=0、warn=2（周末口径）、green=8、skipped=10、
+    rollback_required=False；`ops check`：ok=True、red=[]、warn=[]；
+    `/api/health` healthy=True/alerts=None；
+- 首日观察：`2026-12-21`（周一）开盘/收盘核对首日 rq tick 快照投影与
+  `m3 daily-check`/`ops check` 后，再按回滚窗口决定 L3 拆旧引擎时机。
 
 ## 5. 回滚
 

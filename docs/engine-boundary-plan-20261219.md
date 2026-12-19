@@ -146,5 +146,9 @@
   本地单元 11 项 + 副本买卖 parity 双场景 + 跨日/状态丢失/reset-state 演练通过。
 - 2026-12-19：文档按 2026-12-19 用户原则同步（AGENTS/founding-mandate/ROADMAP/
   development-plan/README/architecture-map）；下一交易日观察首日生产快照投影。
-- 2026-12-19：v0.12.53 发布（L1 默认收口 + L2 账本快照投影）——部署/验证证据见
-  `docs/release-v0.12.53.md` 与 `docs/WORKER.md`（发布后回填）。
+- 2026-12-19：v0.12.53 发布（tag `3e1d0e2`）——L1 默认收口 + L2 账本快照投影已
+  部署双实例：`:8080` release-gate GO（Linux gate 1329/14）、verify PASS、
+  health 200；`:8081` 按 tag vendor（母 gate 1747 / vendor 1329、基线
+  1315→1329）、verify PASS、m3 daily-check red=0/warn=2（周末）、ops red=[]/
+  warn=[]、health 200；详见 `docs/release-v0.12.53.md` §4。待 2026-12-21 首日
+  观察快照投影生产核对后执行 L3。

@@ -20,7 +20,7 @@
 | 项 | 值 |
 |---|---|
 | 版本 | **v0.12.53**（2026-12-19；L1 optimize 默认 rqalpha + L2 账本 rqalpha 会话快照投影；承接 v0.12.52） |
-| 测试 | **1328 passed / 15 skipped（Windows；Linux 生产 gate 待回填）** |
+| 测试 | **1328 passed / 15 skipped（Windows；Linux 生产 gate 1329/14）** |
 | 独立版 | `:8080` active，v0.12.53（:8080 自主 / :8081 母方向+数据质量闸，均 rqalpha 执行） |
 | 母项目 | `:8081` 按 tag vendor v0.12.53（:8081 executor=rqalpha + 本实例 rq tick cron；cron pool-limit 20） |
 | 发布门禁 | `deploy/release-gate.sh` 可 GO/NO-GO |

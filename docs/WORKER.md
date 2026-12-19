@@ -3029,6 +3029,16 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     97,322.948，重放幂等 `posted=[]`；跨日 `unfreeze_t1` + 状态重建通过；
     `ledger reset-state` 副本演练：状态目录 `live.pre-reset-20261219-210100`、
     op_log 留痕、money_untouched 现金 93,981.97351/持仓 200。
-  - 本地全量 **1328 passed / 15 skipped**（Windows；Linux gate 待回填）；
-    发布 v0.12.53（tag 待回填）；部署/两实例验证/首日观察证据见
-    `docs/release-v0.12.53.md` §4（发布后回填）；L3 拆除待回滚观察窗口。
+  - 本地全量 **1328 passed / 15 skipped**（Windows；Linux 生产 gate **1329/14**）；
+    发布 v0.12.53（tag `3e1d0e2`，GitHub Release 已建）；部署 v0.12.53：
+    :8080 release-gate **GO**（1329/14、repo hygiene PASS、ops red=[]/warn=qfq、
+    data 门禁 PASS、m3 daily-check red=0/warn=2 周末、面板五接口 200）、重启
+    `paper-trading-dashboard` active、health 200、verify-instance 0.12.53 **PASS**
+    （executor=rqalpha + 本实例 rq tick cron OK、计划 #47 12-21 pending）；
+    :8081 按 tag 干净 vendor（母基线 `3c1bd7b`、vendor merge `c138ee3`/squash
+    `d0d49f2`、基线/文档 `74e1a78`、基线 1315→1329）：隔离 gate 母 **1747**
+    （下限 1747）/ vendor **1329 / 14 skipped**，生产 pull 到 `74e1a78`、重启
+    `paper-trading-parent` active、verify-instance 0.12.53 **PASS**（executor=
+    rqalpha + 本实例 rq tick cron OK、计划 39 12-21 pending）、health 200、
+    m3 daily-check ok/red=0/warn=2（周末）/green=8/skipped=10、ops red=[]/warn=[]；
+    首日观察 2026-12-21（周一）待核对；L3 拆除待回滚观察窗口后。
