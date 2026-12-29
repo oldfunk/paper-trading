@@ -258,7 +258,13 @@ def test_intent_queue_red_on_backlog(broker):
 
 
 def test_intent_queue_green_and_skip_semantics(broker):
-    """三种形状分开：未切换=不适用；切换了但表没建=红；表建了且队列空=绿。"""
+    """三种形状分开：未切换且表没建=不适用；切换了但表没建=红；表建了且队列空=绿。
+
+    2026-12-29 起 broker 初始化即建 rq_intents（见 test_rq_intents_schema），
+    故"表没建"只能在手工库/旧库上构造——这里显式 DROP 掉再断言前两态。
+    """
+    with sqlite3.connect(str(broker.db_path)) as c:
+        c.execute("DROP TABLE rq_intents")
     conn = sqlite3.connect(str(broker.db_path))
     conn.row_factory = sqlite3.Row
     assert mv.check_intent_queue(conn, "2026-10-30", executor="legacy")["status"] == "skip"

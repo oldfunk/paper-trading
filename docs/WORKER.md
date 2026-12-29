@@ -3042,3 +3042,5 @@ T9/T10 结果裁决与 M1 门禁签核（§5.1 不绿不合）、P0 事故响应
     rqalpha + 本实例 rq tick cron OK、计划 39 12-21 pending）、health 200、
     m3 daily-check ok/red=0/warn=2（周末）/green=8/skipped=10、ops red=[]/warn=[]；
     首日观察 2026-12-21（周一）待核对；L3 拆除待回滚观察窗口后。
+
+- [x] **T216 维护修复：rq_intents 随账本初始化建表 + 密钥备份 gitignore（2026-12-29）**：PaperBroker._init_schema 补建 q_intents（列定义与 queue._SCHEMA 一致、测试锁 parity；不 import queue 以免包 __init__ 拉 numpy）。根因：该表此前只在 enqueue 时懒建，v0.12.50 缺省切 rqalpha 后全新账本首跑 m3 daily-check 的 intent_queue 必红，GitHub CI（ci_gate_selfcheck 健康基线）自 2026-12-19 起在 main 上持续失败；本地复现并修复后自检 rc=0（强制红仍 rc=3）。.gitignore 补 secrets.local.json.*/*.bak-*/*.log*（生产机仓根的 secrets.local.json.bak-*、config.yaml.bak-*、日志轮转文件此前以未跟踪状态可见，有误 add 风险；文件本身 mode 600）。验证：新增 	ests/test_rq_intents_schema.py 2 项（fresh broker 建表且 intent_queue 绿、与 queue schema 列 parity），更新 	est_m3_takeover 的 skip/red 语义测试（删表构造）；全量 **1330 passed / 15 skipped**（Windows 本地）+ ci_gate_selfcheck 4 项全过 + repo_hygiene --strict 提交后复跑。不改策略/撮合/账本数值。

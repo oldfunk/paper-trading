@@ -51,6 +51,7 @@ paper_account.db
 
 # Logs
 *.log
+*.log*
 logs/
 
 # Test artifacts
@@ -65,6 +66,8 @@ agent.local.yaml
 
 # Secrets (LLM keys, NEVER commit)
 secrets.local.json
+secrets.local.json.*
+*.bak-*
 *.lock
 
 # 规则引擎本机配置（规则集/阈值）

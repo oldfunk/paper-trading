@@ -186,6 +186,26 @@ class PaperBroker:
                     created_at TEXT NOT NULL
                 )
             """)
+            # rq_intents 是账本库的表（意图队列落同一 DB），必须随账本 schema
+            # 一起建：只在 enqueue 时懒建会让全新 rqalpha 实例首跑
+            # m3 daily-check 时 intent_queue 报"没有 rq_intents 表"假红
+            # （CI ci_gate_selfcheck 基线红的根因，2026-12-29 修）。列定义与
+            # integration/rq_engine/queue.py 的 _SCHEMA 保持一致（测试锁 parity）；
+            # 不直接 import queue 是因为包 __init__ 会拉起 numpy（store 模块），
+            # 账本初始化必须保持轻量（v0.12.52 同类教训）。
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS rq_intents (
+                    biz_id TEXT PRIMARY KEY,
+                    symbol TEXT NOT NULL,
+                    side TEXT NOT NULL,
+                    volume INTEGER NOT NULL,
+                    rule_ref TEXT,
+                    detail TEXT,
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    created_at TEXT NOT NULL,
+                    result TEXT
+                )
+            """)
             self._migrate_positions(conn)
             self._migrate_strategy_columns(conn)
 
