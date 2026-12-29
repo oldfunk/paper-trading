@@ -159,6 +159,69 @@ def _ask_user_prompt(prompt: str, ctx: dict) -> str:
 ASK_MAX_TOKENS = 1536
 
 
+def _recent_rejected_from_ops(ops, limit: int = 10) -> list[dict]:
+    """从最近 op_log 里提取被系统拒绝的动作/条件（结构化拒绝回执，T218）。
+
+    此前只有 `recent_ops` 的截断文本（result 前 300 字）能让下一轮 AI
+    瞥见拒绝原因，传递不可靠、还会重复犯错（如 volume=0 条件单两度
+    被拒）。这里把 ai:decide 的 `decisions[].status`、conditions 的
+    rejected/parse_rejected、ai:plan 的 conditions_rejected 与
+    summary_meta.actions_rejected 抽成结构化列表喂回上下文。
+    ops 约定为 get_op_log 的倒序（最新在前）；解析失败的行跳过。
+    """
+    import json as _json
+
+    out: list[dict] = []
+
+    def _reason_of(e) -> str:
+        if isinstance(e, dict):
+            for k in ("reject_reason", "why", "reason", "status"):
+                if e.get(k):
+                    return str(e[k])[:80]
+            return str(e)[:80]
+        return str(e)[:80]
+
+    def _push(item: dict) -> None:
+        if len(out) < limit:
+            out.append(item)
+
+    for op in ops or []:
+        if len(out) >= limit:
+            break
+        if not isinstance(op, dict):
+            continue
+        raw = op.get("result")
+        if isinstance(raw, str):
+            try:
+                raw = _json.loads(raw)
+            except ValueError:
+                continue
+        if not isinstance(raw, dict):
+            continue
+        day = str(op.get("timestamp") or "")[:10]
+        for d in raw.get("decisions") or []:
+            if isinstance(d, dict) and str(d.get("status") or "").startswith("拒绝"):
+                _push({"date": day, "action": d.get("action"),
+                       "symbol": d.get("symbol"), "volume": d.get("volume"),
+                       "reason": str(d["status"])[:80]})
+        conds = raw.get("conditions")
+        groups = []
+        if isinstance(conds, dict):
+            groups += list(conds.get("rejected") or [])
+            groups += list(conds.get("parse_rejected") or [])
+        groups += list(raw.get("conditions_rejected") or [])
+        meta = raw.get("summary_meta") or {}
+        if isinstance(meta, dict):
+            groups += list(meta.get("actions_rejected") or [])
+        for e in groups:
+            sym = e.get("symbol") if isinstance(e, dict) else None
+            act = e.get("action") or e.get("side") or "condition"
+            _push({"date": day, "action": act, "symbol": sym,
+                   "volume": e.get("volume") if isinstance(e, dict) else None,
+                   "reason": _reason_of(e)})
+    return out
+
+
 class TradingBridge:
     """
     交易编排层（应用总线）。
@@ -980,6 +1043,10 @@ class TradingBridge:
 
         nav_hist = self.get_nav_history(limit=max_nav)
         ops = self.broker.get_op_log(limit=max_ops)
+        # 结构化拒绝回执（T218）：recent_ops 文本截断（下限 300 字）传不全
+        # 拒绝原因，单独多取流水抽结构化字段喂回（窗口取 30 条、回执上限 10 条）。
+        _ops30 = ops if max_ops >= 30 else self.broker.get_op_log(limit=30)
+        recent_rejected = _recent_rejected_from_ops(_ops30)
         try:
             from paper_trading.strategy.health import health_payload as _health
 
@@ -1031,6 +1098,7 @@ class TradingBridge:
                  "params": str(o["params"] or "")[:200],
                  "ok": bool(o["ok"]), "result": str(o["result"] or "")[:300]}
                 for o in ops],
+            "recent_rejected": recent_rejected,
             "note": "模拟盘。策略为通用中线（MA20/60 参考）+风控；健康度仅作参考，不是命令。只做分析建议，不下单。",
             "legend": {
                 "positions": "真实持仓（唯一权威口径）；其他 key 里的股票都不是持仓。",
@@ -1047,6 +1115,11 @@ class TradingBridge:
                 "ai_scorecard": "AI 历史成绩（母库 analysis_outcome，20日超额）。"
                                 "只作参考，不是命令；样本不足时 available=false。",
                 "recent_ops": "操作流水（含同步/问答/决策记录，不等于成交）。",
+                "recent_rejected": "最近被系统拒绝的动作/条件与原因（结构化回执）。"
+                                   "重新对同一标的提案前必须修正该原因"
+                                   "（如补 basis 的真实字段、给 risk_stop、"
+                                   "把 volume 写成 100 的整数倍），不得原样重发；"
+                                   "无记录就是近期没有拒绝。",
                 "value_view": "Stock Dashboard 只读富化（基本面/财务摘要/股息/论点/筛选/大盘/追踪），仅供参照。",
                 "value_cards": "只读价值研究卡（PE/PB 池内分位、股息率、ROE/现金流、目标价折价/安全边际）；不直接下单。",
                 "data_provenance": "每个富化接口的数据来源与新鲜度（source/asof/stale）。"

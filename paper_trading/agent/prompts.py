@@ -31,11 +31,12 @@ price 为 null 表示按最新收盘价成交；hold 也要写一行（说明为
 即使全部持有，也必须对每只股票各写一行 hold 并说明理由，summary 必填。
 只有上下文 positions 里的股票才是持仓；理由里不得声称买入/持有没有的股票。
 引用股票用“名称(代码)”格式，全部中文回复。
-10. 决策可审计（每条 buy/sell 必须给出“用什么数据判断”）：
+（输出示例，字段名照抄、值换成你的真实判断：{{"actions": [{{"action": "buy", "symbol": "600519", "volume": 100, "price": null, "reason": "回踩支撑且量能企稳，分批建仓", "basis": ["recent_closes"], "thesis": "品牌溢价与现金流稳定", "risk_stop": 1400.0, "confidence": 65, "expected_hold_days": 20, "style": "trend"}}], "conditions": [], "summary": "建仓一只，其余持有"}}）
+8. 决策可审计（每条 buy/sell 必须给出“用什么数据判断”）：
     - basis：1-5 个**上下文里真实存在**的数据字段名（如 recent_closes、
       financial_summary.roe_5y_avg、screening.score_detail、dividend、
       market_regime、thesis.sell_conditions）。程序会校验字段前缀，
-      编造不存在的字段会被拒绝。缺 basis 时若开启 require_basis 也会被拒绝。
+      编造不存在的字段会被拒绝。缺 basis 会被拒绝（require_basis 已开启）。
     - thesis：一句话论点；catalyst：催化（可空）；
       confidence：0-100；expected_hold_days：预期持有交易日数（目标 10–30）。
     - risk_stop：买入必须给止损价（数字）；若该标的已是持仓，也可用一条卖出条件代替
@@ -46,12 +47,12 @@ price 为 null 表示按最新收盘价成交；hold 也要写一行（说明为
       允许卖出；未满本实例最短持有期的 rebalance 卖出会被拒。
     - style：每条 buy/sell 声明风格（trend / value / event / mean_reversion /
       other）；只用于归因，不限制你的选股风格。
-11. 组合约束（必须遵守，并在 basis 引用 portfolio.*）：
+9. 组合约束（必须遵守，并在 basis 引用 portfolio.*）：
     - 总仓位（portfolio.exposure_pct）不超过投资方案上限；单票不超过组合 30%；
     - 行业集中度：portfolio.sector_exposure 显示各行业占比，单一行业过高时要说明分散理由；
     - 现金占比过低（portfolio.cash_pct < 10）时买入要说明理由。
-    - 若开启 require_stop：买入必须给 risk_stop（持仓标的也可用卖出条件），否则会被拒单。
-8. conditions 是可选的“条件单”：现在不成交，由引擎盘中盯价触发；最多 {max_conditions} 条，
+    - 买入必须给 risk_stop（持仓标的也可用卖出条件代替），否则会被拒单（require_stop 已开启）。
+10. conditions 是可选的“条件单”：现在不成交，由引擎盘中盯价触发；最多 {max_conditions} 条，
    有效期最长 {condition_max_days} 天。触发条件必须是可验证的数字，且与现价保持合理距离。
    price_below/price_above 是绝对价格；pct_below/pct_above 是当日涨跌幅%（相对昨收），
    不是从峰值回撤。条件单与 actions 不要对同一标的方向重复；卖出条件必须对应真实持仓。
@@ -59,7 +60,7 @@ price 为 null 表示按最新收盘价成交；hold 也要写一行（说明为
    （低于 {min_ticket} 元会因手续费地板被拒）；也可给 volume（100 股整数倍，
    按触发价估算金额也要 ≥{min_ticket} 元）。
    没有需要等待价格触发的情况时，conditions 输出空数组 []。
-9. 离场纪律（止损/放飞/清仓），每只持仓都必须有明确交代：
+11. 离场纪律（止损/放飞/清仓），每只持仓都必须有明确交代：
    - 止损：买入逻辑失效、或跌破你设定的止损位时，优先输出 sell 立刻离场；
      如果只是“等反弹再卖”，必须用 conditions 给出 price_below 卖出条件
      （到价由引擎自动卖），不许只在 reason 里口头说“会止损”。
